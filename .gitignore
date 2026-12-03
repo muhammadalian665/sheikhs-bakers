@@ -1,0 +1,28 @@
+node_modules/
+**/node_modules/
+
+.env
+.env.*
+!.env.example
+
+.next/
+out/
+dist/
+build/
+coverage/
+
+apps/api/src/generated/prisma/
+apps/api/generated/prisma/
+
+*.log
+.DS_Store
+Thumbs.db
+
+# AI tool helper files
+**/.agents/
+**/.claude/
+**/.windsurf/
+**/skills-lock.json
+
+# TypeScript build cache
+*.tsbuildinfo
