@@ -1,3 +1,4 @@
+
 import {
   Injectable,
   ConflictException,
@@ -73,12 +74,12 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-   const accessToken = await this.jwtService.signAsync({
-  sub: user.id,
-  email: user.email,
-  role: user.role,
-});
-    
+    const accessToken = await this.jwtService.signAsync({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      branchId: user.branchId,
+    });
 
     return {
       message: 'Login successful',
@@ -89,6 +90,7 @@ export class AuthService {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        branchId: user.branchId,
       },
     };
   }
