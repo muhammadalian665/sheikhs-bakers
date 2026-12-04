@@ -8,6 +8,7 @@ import {
   Req,
 } from '@nestjs/common';
 
+import { BranchAccessGuard } from './guards/branch-access/branch-access.guard.js';
 import { RolesGuard } from './guards/roles/roles.guard.js';
 import { Roles } from './decorators/roles.decorator.js';
 import { UserRole } from '../generated/prisma/enums.js';
@@ -45,6 +46,15 @@ export class AuthController {
   adminOnly() {
     return {
       message: 'Welcome Admin! You have permission to access this resource.',
+    };
+  }
+
+  @Get('branch-access')
+  @UseGuards(JwtAuthGuard, BranchAccessGuard)
+  branchAccess(@Req() request: any) {
+    return {
+      message: 'Branch access granted',
+      user: request.user,
     };
   }
 }
