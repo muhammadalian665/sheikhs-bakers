@@ -26,17 +26,19 @@ model Branch {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   name      String
-  email     String   @unique
+  email     String    @unique
   password  String
   phone     String?
-  role      UserRole @default(CUSTOMER)
+  role      UserRole  @default(CUSTOMER)
   branchId  Int?
-  branch    Branch?  @relation(fields: [branchId], references: [id])
+  branch    Branch?   @relation(fields: [branchId], references: [id])
   cart      Cart?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  addresses Address[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
 model Category {
@@ -83,4 +85,23 @@ model CartItem {
   updatedAt DateTime @updatedAt
 
   @@unique([cartId, productId])
+}
+
+model Address {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  label     String
+  line1     String
+  area      String
+  city      String
+  lat       Float?
+  lng       Float?
+  isDefault Boolean  @default(false)
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
