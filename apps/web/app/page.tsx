@@ -1,69 +1,165 @@
-import Image from "next/image";
+
+import Link from "next/link";
+
+const products = [
+  {
+    name: "Signature Celebration Cake",
+    description: "Beautifully crafted for your special moments.",
+    image:
+      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&q=85",
+    category: "Cakes",
+  },
+  {
+    name: "Freshly Baked Croissants",
+    description: "Golden, flaky and baked to perfection.",
+    image:
+      "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=800&q=85",
+    category: "Pastries",
+  },
+  {
+    name: "Artisan Bread",
+    description: "A warm, comforting everyday favourite.",
+    image:
+      "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800&q=85",
+    category: "Fresh Bread",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <>
+      <div className="announcement">
+        Freshly baked goodness, made with love
+      </div>
+
+      <header className="container">
+        <nav className="navbar">
+          <Link href="/" className="brand">
+            Sheikh&apos;s <span>Bakers.</span>
+          </Link>
+
+          <div className="nav-links">
+            <Link href="/">Home</Link>
+            <a href="#featured">Our Products</a>
+            <a href="#story">Our Story</a>
+            <a href="#contact">Contact</a>
+          </div>
+
+          <div className="nav-actions">
+            <a href="#featured">Explore Menu ↗</a>
+          </div>
+        </nav>
+      </header>
+
+      <main>
+        <section className="container hero">
+          <div>
+            <span className="eyebrow">
+              A little sweetness in every moment
+            </span>
+
+            <h1>
+              Baked with love.
+              <br />
+              <em>Made for you.</em>
+            </h1>
+
+            <p className="hero-description">
+              From delightful cakes to freshly baked breads,
+              discover the joy of quality baking and flavours
+              that make every moment special.
+            </p>
+
+            <a href="#featured" className="primary-button">
+              EXPLORE OUR COLLECTION &nbsp; →
+            </a>
+          </div>
+
+          <div
+            className="hero-image"
+            role="img"
+            aria-label="Freshly baked artisan bakery goods"
+          />
+        </section>
+
+        <section className="container featured" id="featured">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">Made fresh, made special</span>
+              <h2>Our favourites</h2>
+            </div>
+
+            <a href="#contact" className="text-link">
+              Discover more →
+            </a>
+          </div>
+
+          <div className="product-grid">
+            {products.map((product) => (
+              <article className="product-card" key={product.name}>
+                <div
+                  className="product-image"
+                  role="img"
+                  aria-label={product.name}
+                  style={{
+                    backgroundImage: `url("${product.image}")`,
+                  }}
+                />
+
+                <span className="eyebrow">{product.category}</span>
+                <h3>{product.name}</h3>
+                <p>{product.description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="container story" id="story">
+          <div>
+            <span className="eyebrow">More than just a bakery</span>
+            <h2>
+              Every creation
+              <br />
+              tells a story.
+            </h2>
+          </div>
+
+          <div>
+            <p>
+              At Sheikh&apos;s Bakers, we believe that the best
+              moments deserve something special. Every bake
+              should bring warmth, happiness and a little
+              extra joy to your day.
+            </p>
+
+            <p>
+              Whether it is a celebration, a family gathering
+              or simply a treat for yourself, we want every
+              experience to feel memorable.
+            </p>
+
+            <a href="#contact" className="text-link">
+              Get in touch →
+            </a>
+          </div>
+        </section>
       </main>
-    </div>
+
+      <footer className="footer" id="contact">
+        <div className="container footer-content">
+          <div>
+            <div className="brand">
+              Sheikh&apos;s <span>Bakers.</span>
+            </div>
+            <p>Freshly baked. Beautifully made. Always memorable.</p>
+          </div>
+
+          <div>
+            <p>Made with love for every occasion.</p>
+            <p>© 2026 Sheikh&apos;s Bakers.</p>
+          </div>
+        </div>
+      </footer>
+    </>
   );
 }
