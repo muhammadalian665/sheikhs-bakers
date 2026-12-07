@@ -1,31 +1,58 @@
 
 import Link from "next/link";
+import { connection } from "next/server";
 
-const products = [
-  {
-    name: "Celebration Cakes",
-    description: "Made for birthdays, gatherings and special moments.",
-    category: "CAKES",
-    image:
-      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=900&q=85",
-  },
-  {
-    name: "Butter Croissants",
-    description: "Golden layers, delicate texture and fresh flavour.",
-    category: "FROM THE OVEN",
-    image:
-      "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=900&q=85",
-  },
-  {
-    name: "Artisan Bread",
-    description: "Freshly baked bread for your everyday table.",
-    category: "FRESH BREAD",
-    image:
-      "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=900&q=85",
-  },
-];
+interface Product {
+  id: number;
+  name: string;
+  description: string;
+  price: number;
+  imageUrl: string;
+  isAvailable: boolean;
+  category?: {
+    name: string;
+  };
+}
 
-export default function Home() {
+const fallbackImage =
+  "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=900&q=85";
+
+async function getProducts(): Promise<Product[]> {
+  try {
+    await connection();
+
+    const apiUrl = process.env.API_URL ?? "http://localhost:4000";
+
+    const response = await fetch(`${apiUrl}/products`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Products API request failed: ${response.status}`
+      );
+    }
+
+    const result = await response.json();
+
+    const products: Product[] = Array.isArray(result)
+      ? result
+      : result.value ?? [];
+
+    return products;
+  } catch (error) {
+    console.error("Products API error:", error);
+    return [];
+  }
+}
+
+export default async function Home() {
+  const products = await getProducts();
+
+  const availableProducts = products.filter(
+    (product) => product.isAvailable
+  );
+
   return (
     <>
       <div className="announcement">
@@ -103,26 +130,44 @@ export default function Home() {
           </div>
 
           <div className="product-grid">
-            {products.map((product) => (
-              <article className="product-card" key={product.name}>
-                <div
-                  className="product-image"
-                  role="img"
-                  aria-label={product.name}
-                  style={{
-                    backgroundImage: `url("${product.image}")`,
-                  }}
-                />
+            {availableProducts.length > 0 ? (
+              availableProducts.map((product) => {
+                const image =
+                  product.imageUrl &&
+                  !product.imageUrl.includes("example.com")
+                    ? product.imageUrl
+                    : fallbackImage;
 
-                <div className="product-info">
-                  <span className="eyebrow">
-                    {product.category}
-                  </span>
-                  <h3>{product.name}</h3>
-                  <p>{product.description}</p>
-                </div>
-              </article>
-            ))}
+                return (
+                  <article className="product-card" key={product.id}>
+                    <div
+                      className="product-image"
+                      role="img"
+                      aria-label={product.name}
+                      style={{
+                        backgroundImage: `url("${image}")`,
+                      }}
+                    />
+
+                    <div className="product-info">
+                      <span className="eyebrow">
+                        {product.category?.name ?? "FRESHLY BAKED"}
+                      </span>
+
+                      <h3>{product.name}</h3>
+
+                      <p>{product.description}</p>
+
+                      <p>
+                        Rs. {(product.price / 100).toLocaleString("en-PK")}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })
+            ) : (
+              <p>Our freshly baked products will be available soon.</p>
+            )}
           </div>
         </section>
 
