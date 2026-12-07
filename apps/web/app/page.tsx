@@ -3,25 +3,25 @@ import Link from "next/link";
 
 const products = [
   {
-    name: "Signature Celebration Cake",
-    description: "Beautifully crafted for your special moments.",
+    name: "Celebration Cakes",
+    description: "Made for birthdays, gatherings and special moments.",
+    category: "CAKES",
     image:
-      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&q=85",
-    category: "Cakes",
+      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=900&q=85",
   },
   {
-    name: "Freshly Baked Croissants",
-    description: "Golden, flaky and baked to perfection.",
+    name: "Butter Croissants",
+    description: "Golden layers, delicate texture and fresh flavour.",
+    category: "FROM THE OVEN",
     image:
-      "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=800&q=85",
-    category: "Pastries",
+      "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=900&q=85",
   },
   {
     name: "Artisan Bread",
-    description: "A warm, comforting everyday favourite.",
+    description: "Freshly baked bread for your everyday table.",
+    category: "FRESH BREAD",
     image:
-      "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800&q=85",
-    category: "Fresh Bread",
+      "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=900&q=85",
   },
 ];
 
@@ -29,10 +29,10 @@ export default function Home() {
   return (
     <>
       <div className="announcement">
-        Freshly baked goodness, made with love
+        Fresh from our ovens, every single day
       </div>
 
-      <header className="container">
+      <header className="container header-shell">
         <nav className="navbar">
           <Link href="/" className="brand">
             Sheikh&apos;s <span>Bakers.</span>
@@ -40,57 +40,65 @@ export default function Home() {
 
           <div className="nav-links">
             <Link href="/">Home</Link>
-            <a href="#featured">Our Products</a>
+            <a href="#collection">Our Bakery</a>
             <a href="#story">Our Story</a>
             <a href="#contact">Contact</a>
           </div>
 
           <div className="nav-actions">
-            <a href="#featured">Explore Menu ↗</a>
+            <Link href="#collection" className="nav-cta">
+              Explore Products <span>↗</span>
+            </Link>
           </div>
         </nav>
       </header>
 
       <main>
         <section className="container hero">
-          <div>
+          <div className="hero-copy">
             <span className="eyebrow">
-              A little sweetness in every moment
+              GOOD FOOD. GOOD MOMENTS.
             </span>
 
             <h1>
-              Baked with love.
+              A little joy,
               <br />
-              <em>Made for you.</em>
+              <em>freshly baked.</em>
             </h1>
 
             <p className="hero-description">
-              From delightful cakes to freshly baked breads,
-              discover the joy of quality baking and flavours
-              that make every moment special.
+              From celebration cakes to everyday favourites,
+              find something freshly made to make your day
+              a little more special.
             </p>
 
-            <a href="#featured" className="primary-button">
-              EXPLORE OUR COLLECTION &nbsp; →
+            <a href="#collection" className="primary-button">
+              EXPLORE OUR BAKERY →
             </a>
+
+            <p className="hero-note">
+              Quality ingredients · Freshly prepared · Made with care
+            </p>
           </div>
 
           <div
             className="hero-image"
             role="img"
-            aria-label="Freshly baked artisan bakery goods"
+            aria-label="Fresh artisan bread from the bakery"
           />
         </section>
 
-        <section className="container featured" id="featured">
+        <section className="container featured" id="collection">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">Made fresh, made special</span>
-              <h2>Our favourites</h2>
+              <span className="eyebrow">
+                A FEW CUSTOMER FAVOURITES
+              </span>
+              <h2>Something for every occasion.</h2>
             </div>
 
             <a href="#contact" className="text-link">
-              Discover more →
+              View our bakery →
             </a>
           </div>
 
@@ -106,9 +114,13 @@ export default function Home() {
                   }}
                 />
 
-                <span className="eyebrow">{product.category}</span>
-                <h3>{product.name}</h3>
-                <p>{product.description}</p>
+                <div className="product-info">
+                  <span className="eyebrow">
+                    {product.category}
+                  </span>
+                  <h3>{product.name}</h3>
+                  <p>{product.description}</p>
+                </div>
               </article>
             ))}
           </div>
@@ -116,26 +128,25 @@ export default function Home() {
 
         <section className="container story" id="story">
           <div>
-            <span className="eyebrow">More than just a bakery</span>
+            <span className="eyebrow">A BAKERY WITH HEART</span>
             <h2>
-              Every creation
+              Good baking
               <br />
-              tells a story.
+              brings people together.
             </h2>
           </div>
 
           <div>
             <p>
-              At Sheikh&apos;s Bakers, we believe that the best
-              moments deserve something special. Every bake
-              should bring warmth, happiness and a little
-              extra joy to your day.
+              Some moments call for cake. Some mornings call
+              for fresh bread. And some days simply need a
+              little something sweet.
             </p>
 
             <p>
-              Whether it is a celebration, a family gathering
-              or simply a treat for yourself, we want every
-              experience to feel memorable.
+              At Sheikh&apos;s Bakers, we believe good baking
+              belongs in everyday life as much as it does
+              in life&apos;s biggest celebrations.
             </p>
 
             <a href="#contact" className="text-link">
@@ -151,11 +162,11 @@ export default function Home() {
             <div className="brand">
               Sheikh&apos;s <span>Bakers.</span>
             </div>
-            <p>Freshly baked. Beautifully made. Always memorable.</p>
+            <p>Freshly made for the moments that matter.</p>
           </div>
 
           <div>
-            <p>Made with love for every occasion.</p>
+            <p>Thank you for making us part of your day.</p>
             <p>© 2026 Sheikh&apos;s Bakers.</p>
           </div>
         </div>
