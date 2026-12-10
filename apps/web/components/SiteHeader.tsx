@@ -126,6 +126,8 @@ async function AccountNav() {
     : [
         { href: "/staff", label: "Order board" },
         { href: "/staff/menu", label: "Availability" },
+        // SRS §3: managers also get their branch report
+        ...(role === "BRANCH_MANAGER" ? [{ href: "/staff/reports", label: "Branch report" }] : []),
       ];
 
   return <Nav links={links} actions={logout} menuExtra={logout} />;

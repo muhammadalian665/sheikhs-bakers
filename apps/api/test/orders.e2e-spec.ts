@@ -332,6 +332,35 @@ describe('Orders, stock safety and branch scoping (e2e)', () => {
       await request(server).get(`${API}/admin/reports/summary`).auth(staff.token, { type: 'bearer' }).expect(403);
     });
 
+    it('gives branch managers their own branch report only (SRS §3)', async () => {
+      const mine = await createBranch(ctx, 'Manager Mine');
+      const other = await createBranch(ctx, 'Manager Other');
+      const { variant } = await createProduct(ctx, { name: 'Bun', pricePaisa: 5000, stock: 50, branchIds: [mine.id, other.id] });
+
+      const a = await userWithToken(ctx);
+      await fillCart(ctx, a.token, mine.id, variant.id, 2);
+      await checkout(ctx, a.token, { fulfilment: 'PICKUP' }).expect(201);
+      const b = await userWithToken(ctx);
+      await fillCart(ctx, b.token, other.id, variant.id, 5);
+      await checkout(ctx, b.token, { fulfilment: 'PICKUP' }).expect(201);
+
+      const manager = await userWithToken(ctx, UserRole.BRANCH_MANAGER, mine.id);
+      const report = await request(server).get(`${API}/staff/reports/summary`)
+        .auth(manager.token, { type: 'bearer' }).expect(200);
+      expect(report.body.salesByBranch).toEqual([
+        { branchId: mine.id, branchName: mine.name, orders: 1, salesPaisa: 10000 },
+      ]);
+
+      // Asking for another branch is ignored: still their own
+      const sneaky = await request(server).get(`${API}/staff/reports/summary?branchId=${other.id}`)
+        .auth(manager.token, { type: 'bearer' }).expect(200);
+      expect(sneaky.body.salesByBranch.map((r: { branchId: number }) => r.branchId)).toEqual([mine.id]);
+
+      const staff = await userWithToken(ctx, UserRole.BRANCH_STAFF, mine.id);
+      await request(server).get(`${API}/staff/reports/summary`).auth(staff.token, { type: 'bearer' }).expect(403);
+      await request(server).get(`${API}/staff/reports/summary`).auth(a.token, { type: 'bearer' }).expect(403);
+    });
+
     it('keeps the audit log append-only at the database level', async () => {
       const entry = await ctx.prisma.auditLog.findFirstOrThrow();
       await expect(

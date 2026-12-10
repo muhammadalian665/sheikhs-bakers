@@ -29,7 +29,7 @@ import { BranchAccessGuard } from '../auth/guards/branch-access/branch-access.gu
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { UserRole } from '../generated/prisma/enums.js';
 import { ClientIp, CurrentUser, type AuthUser } from '../common/auth-user.js';
-import { STAFF_ROLES } from '../common/branch-scope.js';
+import { scopeBranch, STAFF_ROLES } from '../common/branch-scope.js';
 import { AppError } from '../common/http-exception.filter.js';
 
 @Controller('orders')
@@ -121,5 +121,26 @@ export class AdminReportsController {
   @Get('summary')
   summary(@Query() query: ReportQueryDto) {
     return this.orders.summary(query);
+  }
+}
+
+/**
+ * Branch report for branch managers (SRS §3: "staff-level plus branch
+ * reports"). The branch always comes from the manager's account; admins may
+ * choose one with ?branchId=. Branch staff are refused (permission matrix).
+ */
+@Controller('staff/reports')
+@UseGuards(JwtAuthGuard, RolesGuard, BranchAccessGuard)
+@Roles(UserRole.BRANCH_MANAGER, UserRole.ADMIN, UserRole.SUPER_DEV)
+export class BranchReportsController {
+  constructor(private readonly orders: OrdersService) {}
+
+  @Get('summary')
+  summary(@CurrentUser() user: AuthUser, @Query() query: ReportQueryDto) {
+    const branchId = scopeBranch(user, query.branchId);
+    if (!branchId) {
+      throw new AppError(400, 'BRANCH_REQUIRED', 'Choose a branch to see its report.');
+    }
+    return this.orders.summary({ date: query.date, branchId });
   }
 }

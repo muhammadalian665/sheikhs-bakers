@@ -5,13 +5,14 @@ import { CartModule } from '../cart/cart.module.js';
 import { OrdersService } from './orders.service.js';
 import {
   AdminReportsController,
+  BranchReportsController,
   OrdersController,
   StaffOrdersController,
 } from './orders.controller.js';
 
 @Module({
   imports: [PrismaModule, AuthModule, CartModule],
-  controllers: [OrdersController, StaffOrdersController, AdminReportsController],
+  controllers: [OrdersController, StaffOrdersController, AdminReportsController, BranchReportsController],
   providers: [OrdersService],
 })
 export class OrdersModule {}
