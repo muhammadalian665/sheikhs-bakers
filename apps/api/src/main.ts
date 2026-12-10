@@ -1,23 +1,21 @@
-
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
-import { AppModule, ObserveInstrument } from './app.module.js';
+import { env } from './config/env.js';
+import { configureApp } from './setup.js';
+
+// Fail fast on missing or weak configuration before anything else starts.
+const config = env();
+
+const { AppModule, ObserveInstrument } = await import('./app.module.js');
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
   });
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  configureApp(app);
 
-  await app.listen(process.env.PORT ?? 4000);
+  await app.listen(config.PORT);
 }
 
 await bootstrap();

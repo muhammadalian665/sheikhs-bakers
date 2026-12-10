@@ -84,10 +84,7 @@ export class AddressesService {
 
         return tx.address.update({
           where: { id },
-          data: {
-            ...updateAddressDto,
-            isDefault: true,
-          },
+          data: Object.assign({}, updateAddressDto, { isDefault: true }),
         });
       }
 

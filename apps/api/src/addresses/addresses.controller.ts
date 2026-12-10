@@ -7,9 +7,9 @@ import {
   Param,
   Delete,
   UseGuards,
-  Req,
   ParseIntPipe,
 } from '@nestjs/common';
+import { CurrentUser, type AuthUser } from '../common/auth-user.js';
 
 import { AddressesService } from './addresses.service.js';
 import { CreateAddressDto } from './dto/create-address.dto.js';
@@ -27,26 +27,26 @@ export class AddressesController {
   constructor(private readonly addressesService: AddressesService) {}
 
   @Post()
-  create(@Req() request: any, @Body() createAddressDto: CreateAddressDto) {
+  create(@CurrentUser() user: AuthUser, @Body() createAddressDto: CreateAddressDto) {
     return this.addressesService.create(
-      request.user.sub,
+      user.sub,
       createAddressDto,
     );
   }
 
   @Get()
-  findAll(@Req() request: any) {
-    return this.addressesService.findAll(request.user.sub);
+  findAll(@CurrentUser() user: AuthUser) {
+    return this.addressesService.findAll(user.sub);
   }
 
   @Patch(':id')
   update(
-    @Req() request: any,
+    @CurrentUser() user: AuthUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() updateAddressDto: UpdateAddressDto,
   ) {
     return this.addressesService.update(
-      request.user.sub,
+      user.sub,
       id,
       updateAddressDto,
     );
@@ -54,9 +54,9 @@ export class AddressesController {
 
   @Delete(':id')
   remove(
-    @Req() request: any,
+    @CurrentUser() user: AuthUser,
     @Param('id', ParseIntPipe) id: number,
   ) {
-    return this.addressesService.remove(request.user.sub, id);
+    return this.addressesService.remove(user.sub, id);
   }
 }
