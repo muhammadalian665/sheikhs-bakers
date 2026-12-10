@@ -202,7 +202,7 @@ describe('Platform, auth and catalogue (e2e)', () => {
       await request(server).get(`${API}/products/${product.id}`).expect(404);
 
       const cart = await request(server).get(`${API}/cart`).auth(customer.token, { type: 'bearer' }).expect(200);
-      expect(cart.body.items[0]).toMatchObject({ available: false, unavailableReason: 'No longer on the menu' });
+      expect(cart.body.items[0]).toMatchObject({ available: false, unavailableReason: 'No longer on the menu', categoryName: `E2E ${run}` });
       expect(cart.body.subtotalPaisa).toBe(0);
     });
 

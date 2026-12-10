@@ -76,6 +76,7 @@ export interface CartItem {
   name: string;
   slug: string;
   imageUrl: string | null;
+  categoryName: string;
   label: string;
   isMadeToOrder: boolean;
   leadTimeMinutes: number;

@@ -3,8 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, errorMessage } from "@/lib/api";
-import { clearSession, saveSession } from "@/lib/session";
-import type { SessionUser } from "@/lib/types";
+import {
+  clearSession,
+  getBranchPreference,
+  saveBranchPreference,
+  saveSession,
+} from "@/lib/session";
+import type { Cart, SessionUser } from "@/lib/types";
 import type { FormState } from "./state";
 
 interface LoginResponse {
@@ -31,6 +36,13 @@ async function startSession(email: string, password: string) {
   });
   const { id, name, role, branchId } = res.user;
   await saveSession({ token: res.accessToken, user: { id, name, role, branchId } });
+
+  // The branch choice is a per-device cookie; on a new device, pick up the
+  // branch the customer's cart already uses so the header and cart agree.
+  if (role === "CUSTOMER" && !(await getBranchPreference())) {
+    const cart = await api<Cart>("/cart", { token: res.accessToken }).catch(() => null);
+    if (cart?.branch) await saveBranchPreference(cart.branch.id);
+  }
   return res.user;
 }
 
