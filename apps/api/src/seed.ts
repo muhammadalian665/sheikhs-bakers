@@ -28,6 +28,10 @@ const BRANCHES = [
 /** CU-01 menu categories, in menu order. */
 const CATEGORIES = ['Cakes', 'Pastries', 'Bread', 'Custom Cakes'];
 
+/** Unsplash photos (free licence) for the sample menu. */
+const photo = (id: string) =>
+  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=80`;
+
 /** Sample menu (prices in paisa). */
 const PRODUCTS = [
   {
@@ -36,6 +40,7 @@ const PRODUCTS = [
     description: 'Rich chocolate sponge layered with fudge frosting.',
     variants: [{ label: '1 lb', pricePaisa: 150000 }, { label: '2 lb', pricePaisa: 280000 }],
     stock: 6,
+    image: photo('1578985545062-69928b1d9587'),
   },
   {
     name: 'Red Velvet Cake',
@@ -43,6 +48,7 @@ const PRODUCTS = [
     description: 'Soft red velvet sponge with cream cheese frosting.',
     variants: [{ label: '1 lb', pricePaisa: 160000 }, { label: '2 lb', pricePaisa: 300000 }],
     stock: 4,
+    image: photo('1571115177098-24ec42ed204d'),
   },
   {
     name: 'Chicken Patty',
@@ -50,6 +56,7 @@ const PRODUCTS = [
     description: 'Flaky puff pastry filled with spiced chicken.',
     variants: [{ label: 'Single', pricePaisa: 12000 }],
     stock: 40,
+    image: photo('1483695028939-5bb13f8648b0'),
   },
   {
     name: 'Chocolate Brownie',
@@ -57,6 +64,7 @@ const PRODUCTS = [
     description: 'Dense, fudgy brownie with a crackly top.',
     variants: [{ label: 'Single', pricePaisa: 18000 }, { label: 'Box of 6', pricePaisa: 100000 }],
     stock: 30,
+    image: photo('1606313564200-e75d5e30476c'),
   },
   {
     name: 'Milky Bread',
@@ -64,6 +72,7 @@ const PRODUCTS = [
     description: 'Soft white sandwich loaf, baked every morning.',
     variants: [{ label: 'Large loaf', pricePaisa: 22000 }],
     stock: 25,
+    image: photo('1549931319-a545dcf3bc73'),
   },
   {
     name: 'Celebration Cake (Custom)',
@@ -71,6 +80,7 @@ const PRODUCTS = [
     description: 'Your choice of flavour and message. Needs 24 hours notice.',
     variants: [{ label: '2 lb', pricePaisa: 450000 }, { label: '4 lb', pricePaisa: 850000 }],
     madeToOrder: true,
+    image: photo('1621303837174-89787a7d4729'),
   },
 ];
 
@@ -108,7 +118,13 @@ async function ensureProducts() {
     const exists = await prisma.product.findFirst({
       where: { name: { equals: p.name, mode: 'insensitive' } },
     });
-    if (exists) continue;
+    if (exists) {
+      // Fill in a photo for an earlier sample item that has none; never replace one.
+      if (!exists.imageUrl) {
+        await prisma.product.update({ where: { id: exists.id }, data: { imageUrl: p.image } });
+      }
+      continue;
+    }
 
     const category = await prisma.category.findFirstOrThrow({ where: { name: p.category } });
     let slug = slugify(p.name);
@@ -119,6 +135,7 @@ async function ensureProducts() {
         name: p.name,
         slug,
         description: p.description,
+        imageUrl: p.image,
         categoryId: category.id,
         isMadeToOrder: p.madeToOrder ?? false,
         leadTimeMinutes: p.madeToOrder ? 24 * 60 : 60,
