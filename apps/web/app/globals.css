@@ -2119,3 +2119,83 @@ input[type="checkbox"] {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ───────── Checkout choices ───────── */
+
+.option-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.option-group legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.option-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.option-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 16px;
+  border: 1.5px solid #cdbbb0;
+  border-radius: var(--radius);
+  background: #fff;
+  cursor: pointer;
+}
+
+.option-card input {
+  grid-row: span 2;
+}
+
+.option-title {
+  font-weight: 700;
+}
+
+.option-text {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.option-card:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--butter-soft);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.option-card:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.summary-items {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.summary-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}

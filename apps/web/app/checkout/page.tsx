@@ -1,12 +1,10 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ErrorBlock, LoadingBlock, PageHeading } from "@/components/PageShell";
 import { attempt } from "@/lib/api";
 import { getBranches } from "@/lib/data";
-import { formatPaisa } from "@/lib/format";
 import { authedApi, requireSession } from "@/lib/session";
 import type { Address, Cart } from "@/lib/types";
 import { CheckoutForm } from "./CheckoutForm";
@@ -58,35 +56,17 @@ async function Checkout() {
   const latest = new Date(now.getTime() + 7 * 24 * 60 * 60_000);
 
   return (
-    <>
-      <ul className="checkout-items">
-        {sellable.map((item) => (
-          <li key={item.variantId}>
-            <span>
-              {item.quantity} × {item.name} ({item.label})
-            </span>
-            <span>{formatPaisa(item.lineTotalPaisa)}</span>
-          </li>
-        ))}
-        <li className="muted small">
-          From {branch.name} ·{" "}
-          <Link href="/cart" className="text-link">
-            Edit cart
-          </Link>
-        </li>
-      </ul>
-
-      <CheckoutForm
-        idempotencyKey={randomUUID()}
-        subtotalPaisa={cart.subtotalPaisa}
-        branchName={branch.name}
-        addresses={addresses}
-        zones={branch.deliveryZones}
-        needsSchedule={leadMinutes > 0}
-        leadHours={Math.ceil(leadMinutes / 60)}
-        minScheduleLocal={karachiLocal(earliest)}
-        maxScheduleLocal={karachiLocal(latest)}
-      />
-    </>
+    <CheckoutForm
+      idempotencyKey={randomUUID()}
+      items={sellable}
+      subtotalPaisa={cart.subtotalPaisa}
+      branchName={branch.name}
+      addresses={addresses}
+      zones={branch.deliveryZones}
+      needsSchedule={leadMinutes > 0}
+      leadHours={Math.ceil(leadMinutes / 60)}
+      minScheduleLocal={karachiLocal(earliest)}
+      maxScheduleLocal={karachiLocal(latest)}
+    />
   );
 }
