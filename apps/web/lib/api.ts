@@ -4,6 +4,7 @@
  * the browser.
  */
 
+import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 
 export const API_URL =process.env.API_URL ?? "http://localhost:4000/api/v1";
@@ -30,8 +31,26 @@ interface RequestOptions {
   headers?: Record<string, string>;
 }
 
+/**
+ * The visitor's IP, so the API rate-limits each visitor rather than this
+ * web server (every request reaches the API from here). Takes the right-most
+ * X-Forwarded-For entry: the one added by the proxy closest to us (Caddy or
+ * Cloudflare in production, or Next.js itself when nothing is in front).
+ */
+async function visitorIp(): Promise<string | undefined> {
+  try {
+    const incoming = await headers();
+    const forwarded = incoming.get("x-forwarded-for");
+    const last = forwarded?.split(",").map((s) => s.trim()).filter(Boolean).pop();
+    return last ?? incoming.get("x-real-ip") ?? undefined;
+  } catch {
+    return undefined; // not inside a request (e.g. at build time)
+  }
+}
+
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, token, headers = {} } = options;
+  const { method = "GET", body, token, headers: extraHeaders = {} } = options;
+  const ip = await visitorIp();
 
   let response: Response;
   try {
@@ -42,7 +61,8 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
         Accept: "application/json",
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...headers,
+        ...(ip ? { "X-Forwarded-For": ip } : {}),
+        ...extraHeaders,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
