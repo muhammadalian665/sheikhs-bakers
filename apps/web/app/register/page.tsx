@@ -10,7 +10,7 @@ type SearchParams = Promise<{ next?: string }>;
 export default function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section className="container narrow featured">
-      <PageHeading eyebrow="JOIN US" title="Create an account.">
+      <PageHeading eyebrow="Join us" title="Create an account">
         <p className="muted">You need an account to order, so we can keep you updated.</p>
       </PageHeading>
       <Suspense fallback={null}>

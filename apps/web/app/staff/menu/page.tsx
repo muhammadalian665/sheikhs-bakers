@@ -42,7 +42,7 @@ async function StockList({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <PageHeading eyebrow="TODAY'S MENU" title={`Availability at ${branchName}`}>
+      <PageHeading eyebrow="Today's menu" title={`Availability at ${branchName}`}>
         <p className="muted small">
           Switching an item off hides it at this branch only. Stock counts go down automatically as
           orders are placed. Prices are set by the owner.

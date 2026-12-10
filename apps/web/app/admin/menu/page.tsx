@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Menu management" };
 export default function AdminMenuPage() {
   return (
     <section className="container featured">
-      <PageHeading eyebrow="AD-01" title="Menu management.">
+      <PageHeading eyebrow="Admin" title="Menu">
         <p className="muted small">
           New items are listed at every branch with zero stock; branch staff set today&apos;s stock
           on their <Link href="/staff/menu" className="text-link">availability page</Link>.

@@ -21,7 +21,7 @@ function karachiLocal(date: Date): string {
 export default function CheckoutPage() {
   return (
     <section className="container featured">
-      <PageHeading eyebrow="ALMOST THERE" title="Checkout." />
+      <PageHeading eyebrow="Almost there" title="Checkout" />
       <Suspense fallback={<LoadingBlock label="Preparing checkout…" />}>
         <Checkout />
       </Suspense>

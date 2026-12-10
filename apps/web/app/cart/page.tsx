@@ -19,7 +19,7 @@ type SearchParams = Promise<{ skipped?: string }>;
 export default function CartPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section className="container featured">
-      <PageHeading eyebrow="YOUR ORDER" title="Your cart." />
+      <PageHeading eyebrow="Your order" title="Your cart" />
       <Suspense fallback={<LoadingBlock label="Loading your cart…" />}>
         <CartContents searchParams={searchParams} />
       </Suspense>

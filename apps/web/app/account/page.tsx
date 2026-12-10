@@ -16,7 +16,7 @@ type SearchParams = Promise<{ returnTo?: string }>;
 export default function AccountPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section className="container featured">
-      <PageHeading eyebrow="YOUR DETAILS" title="My account." />
+      <PageHeading eyebrow="Your details" title="My account" />
       <Suspense fallback={<LoadingBlock />}>
         <Account searchParams={searchParams} />
       </Suspense>

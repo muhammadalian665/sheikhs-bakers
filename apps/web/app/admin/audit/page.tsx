@@ -16,7 +16,7 @@ type SearchParams = Promise<{ entity?: string; before?: string }>;
 export default function AuditPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section className="container featured">
-      <PageHeading eyebrow="AD-07" title="Audit log.">
+      <PageHeading eyebrow="Admin" title="Audit log">
         <p className="muted small">Every change and login, newest first. Entries can&apos;t be edited or deleted.</p>
       </PageHeading>
       <Suspense fallback={<LoadingBlock label="Loading audit log…" />}>

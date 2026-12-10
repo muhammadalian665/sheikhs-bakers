@@ -1,28 +1,44 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getSession } from "@/lib/session";
-import { isAdmin } from "@/lib/format";
 import { logoutAction } from "@/app/actions/auth";
+import { attempt } from "@/lib/api";
+import { getBranches } from "@/lib/data";
+import { isAdmin } from "@/lib/format";
+import { authedApi, getBranchPreference, getSession } from "@/lib/session";
+import type { Cart } from "@/lib/types";
+import { BranchPicker } from "./BranchPicker";
 
 type NavLink = { href: string; label: string };
 
-const PUBLIC_LINKS: NavLink[] = [
-  { href: "/", label: "Home" },
+const SHOP_LINKS: NavLink[] = [
   { href: "/products", label: "Menu" },
   { href: "/#branches", label: "Branches" },
+  { href: "/orders", label: "Track an order" },
 ];
 
-/** Site header shared by every page; the account part streams in. */
+/**
+ * Shopfront header: a cocoa strip with the branch you're ordering from,
+ * then the wordmark, navigation and cart. Anything that reads the session
+ * streams in behind <Suspense> so the shell renders instantly.
+ */
 export function SiteHeader() {
   return (
     <>
-      <div className="announcement">Fresh from our ovens, every single day</div>
-      <header className="container header-shell">
-        <nav className="navbar" aria-label="Main">
-          <Link href="/" className="brand">
-            Sheikh&apos;s <span>Bakers.</span>
+      <div className="site-strip">
+        <div className="container site-strip-inner">
+          <span>Baked fresh every morning in Lahore · Cash on delivery</span>
+          <Suspense fallback={null}>
+            <StripBranch />
+          </Suspense>
+        </div>
+      </div>
+      <header className="site-header">
+        <nav className="container site-header-inner" aria-label="Main">
+          <Link href="/" className="brand" aria-label="Sheikh's Bakers home">
+            <span className="brand-name">Sheikh&apos;s Bakers</span>
+            <span className="brand-tag">Lahore bakery</span>
           </Link>
-          <Suspense fallback={<Nav links={PUBLIC_LINKS} />}>
+          <Suspense fallback={<Nav links={SHOP_LINKS} />}>
             <AccountNav />
           </Suspense>
         </nav>
@@ -31,59 +47,99 @@ export function SiteHeader() {
   );
 }
 
+/** Branch choice for customers and guests (staff work in their own branch). */
+async function StripBranch() {
+  const session = await getSession();
+  if (session && session.user.role !== "CUSTOMER") {
+    return <span>Signed in as {session.user.name}</span>;
+  }
+  const result = await attempt(async () => {
+    const [branches, branchId] = await Promise.all([getBranches(), getBranchPreference()]);
+    return { branches, branchId };
+  });
+  if (!result.ok) return null;
+  return <BranchPicker branches={result.data.branches} selectedId={result.data.branchId} compact />;
+}
+
 async function AccountNav() {
   const session = await getSession();
 
   if (!session) {
     return (
       <Nav
-        links={PUBLIC_LINKS}
-        action={
-          <Link href="/login" className="nav-cta">
-            Log in <span aria-hidden>↗</span>
+        links={SHOP_LINKS}
+        actions={
+          <Link href="/login" className="button small dark">
+            Log in
           </Link>
+        }
+        menuExtra={<Link href="/login">Log in</Link>}
+      />
+    );
+  }
+
+  const { role } = session.user;
+  const logout = (
+    <form action={logoutAction}>
+      <button type="submit" className="logout-button">
+        Log out
+      </button>
+    </form>
+  );
+
+  if (role === "CUSTOMER") {
+    const cart = await attempt(() => authedApi<Cart>(session, "/cart"));
+    const count = cart.ok ? cart.data.itemCount : 0;
+    return (
+      <Nav
+        links={SHOP_LINKS}
+        actions={
+          <>
+            <Link href="/account" className="account-link">
+              Account
+            </Link>
+            {logout}
+            <Link href="/cart" className="cart-link" aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
+              Cart <span className="cart-count">{count}</span>
+            </Link>
+          </>
+        }
+        menuExtra={
+          <>
+            <Link href="/orders">My orders</Link>
+            <Link href="/account">Account</Link>
+            {logout}
+          </>
         }
       />
     );
   }
 
-  const { role, name } = session.user;
-  const links: NavLink[] =
-    role === "CUSTOMER"
-      ? [
-          { href: "/products", label: "Menu" },
-          { href: "/cart", label: "Cart" },
-          { href: "/orders", label: "My orders" },
-          { href: "/account", label: "Account" },
-        ]
-      : isAdmin(role)
-        ? [
-            { href: "/admin", label: "Dashboard" },
-            { href: "/staff", label: "Orders" },
-            { href: "/admin/menu", label: "Menu" },
-            { href: "/admin/branches", label: "Branches" },
-            { href: "/admin/audit", label: "Audit log" },
-          ]
-        : [
-            { href: "/staff", label: "Order board" },
-            { href: "/staff/menu", label: "Availability" },
-          ];
+  const links: NavLink[] = isAdmin(role)
+    ? [
+        { href: "/admin", label: "Dashboard" },
+        { href: "/staff", label: "Orders" },
+        { href: "/admin/menu", label: "Menu" },
+        { href: "/admin/branches", label: "Branches" },
+        { href: "/admin/audit", label: "Audit log" },
+      ]
+    : [
+        { href: "/staff", label: "Order board" },
+        { href: "/staff/menu", label: "Availability" },
+      ];
 
-  return (
-    <Nav
-      links={links}
-      action={
-        <form action={logoutAction}>
-          <button type="submit" className="nav-cta" title={`Signed in as ${name}`}>
-            Log out
-          </button>
-        </form>
-      }
-    />
-  );
+  return <Nav links={links} actions={logout} menuExtra={logout} />;
 }
 
-function Nav({ links, action }: { links: NavLink[]; action?: React.ReactNode }) {
+function Nav({
+  links,
+  actions,
+  menuExtra,
+}: {
+  links: NavLink[];
+  actions?: React.ReactNode;
+  menuExtra?: React.ReactNode;
+}) {
   return (
     <>
       <div className="nav-links">
@@ -94,17 +150,17 @@ function Nav({ links, action }: { links: NavLink[]; action?: React.ReactNode }) 
         ))}
       </div>
       <div className="nav-actions">
-        {action}
-        {/* Mobile menu: works without JavaScript */}
+        {actions}
+        {/* Small screens: a menu that works without JavaScript */}
         <details className="mobile-menu">
-          <summary aria-label="Open menu">Menu</summary>
+          <summary>Menu</summary>
           <div className="mobile-menu-panel">
             {links.map((link) => (
               <Link key={link.href} href={link.href}>
                 {link.label}
               </Link>
             ))}
-            {action}
+            {menuExtra}
           </div>
         </details>
       </div>

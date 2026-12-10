@@ -10,7 +10,7 @@ type SearchParams = Promise<{ next?: string; expired?: string }>;
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section className="container narrow featured">
-      <PageHeading eyebrow="WELCOME BACK" title="Log in." />
+      <PageHeading eyebrow="Welcome back" title="Log in" />
       <Suspense fallback={null}>
         <Form searchParams={searchParams} />
       </Suspense>

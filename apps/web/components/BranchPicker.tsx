@@ -7,17 +7,20 @@ import type { Branch } from "@/lib/types";
 export function BranchPicker({
   branches,
   selectedId,
+  compact = false,
 }: {
   branches: Pick<Branch, "id" | "name">[];
   selectedId: number | null;
+  compact?: boolean;
 }) {
+  const id = compact ? "branch-strip" : "branchId";
   return (
     // Keyed so it remounts with the saved branch: React resets uncontrolled
     // fields after a form action, which would otherwise show the placeholder.
     <form key={selectedId ?? "none"} action={chooseBranchAction} className="branch-picker">
-      <label htmlFor="branchId">Ordering from</label>
+      <label htmlFor={id}>Ordering from</label>
       <select
-        id="branchId"
+        id={id}
         name="branchId"
         defaultValue={selectedId ?? ""}
         onChange={(event) => event.currentTarget.form?.requestSubmit()}

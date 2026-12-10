@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Branches" };
 export default function AdminBranchesPage() {
   return (
     <section className="container featured">
-      <PageHeading eyebrow="AD-02" title="Branches and delivery areas.">
+      <PageHeading eyebrow="Admin" title="Branches and delivery areas">
         <p className="muted small">
           Customers can only choose areas listed here, and the fee and minimum order come from the
           area. Outside opening hours, customers must schedule their order.

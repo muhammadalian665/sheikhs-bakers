@@ -6,7 +6,7 @@ import Link from "next/link";
 export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <section className="container featured">
-      <span className="eyebrow">SOMETHING WENT WRONG</span>
+      <span className="eyebrow">Something went wrong</span>
       <h1 className="product-title">Sorry, that didn&apos;t work.</h1>
       <p className="muted">Please try again. If it keeps happening, call your nearest branch.</p>
       <div className="row">

@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "My orders" };
 export default function OrdersPage() {
   return (
     <section className="container featured">
-      <PageHeading eyebrow="YOUR HISTORY" title="My orders." />
+      <PageHeading eyebrow="Your history" title="My orders" />
       <Suspense fallback={<LoadingBlock label="Loading your orders…" />}>
         <OrderList />
       </Suspense>

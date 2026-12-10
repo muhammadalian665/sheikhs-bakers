@@ -56,7 +56,7 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <AutoRefresh seconds={10} />
-      <PageHeading eyebrow="LIVE ORDERS" title={`${branchName} order board`}>
+      <PageHeading eyebrow="Live orders" title={`${branchName} order board`}>
         <p className="muted small">
           Updates automatically every 10 seconds · last checked {formatTime(updatedAt)}
         </p>

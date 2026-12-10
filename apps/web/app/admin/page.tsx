@@ -36,7 +36,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
     <>
       {/* SRS §1.3: owner sees per-branch sales within a minute of an order */}
       <AutoRefresh seconds={30} />
-      <PageHeading eyebrow="OWNER DASHBOARD" title="Sales overview.">
+      <PageHeading eyebrow="Owner dashboard" title="Sales overview">
         <form className="row" action="/admin">
           <label htmlFor="date" className="muted small">
             Day (Pakistan time)

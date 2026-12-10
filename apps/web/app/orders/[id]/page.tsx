@@ -24,7 +24,7 @@ export default function OrderPage({ params, searchParams }: { params: Params; se
   return (
     <section className="container featured">
       <Link href="/orders" className="eyebrow">
-        ← MY ORDERS
+        ← My orders
       </Link>
       <Suspense fallback={<LoadingBlock label="Loading order…" />}>
         <OrderDetails params={params} searchParams={searchParams} />

@@ -72,13 +72,39 @@ export function isAdmin(role: Role): boolean {
   return role === "ADMIN" || role === "SUPER_DEV";
 }
 
-/** Product photos; placeholder until the client supplies real ones. */
-export const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=900&q=80";
+const unsplash = (id: string) =>
+  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1600&q=80`;
+
+/**
+ * Brand photography (Unsplash, free licence). Placeholders until the client
+ * supplies their own photos (SRS §2 Q26); swap the IDs here.
+ */
+export const PHOTOS = {
+  // No visible shop names or foreign prices in any of these (checked).
+  shop: unsplash("1568254183919-78a4f43a2877"),
+  dough: unsplash("1517686469429-8bdb88b9f907"),
+  counter: unsplash("1568254183919-78a4f43a2877"),
+  cakes: unsplash("1535141192574-5d4897c12636"),
+  pastries: unsplash("1530610476181-d83430b64dcd"),
+  bread: unsplash("1549931319-a545dcf3bc73"),
+  custom: unsplash("1586985289688-ca3cf47d3e6e"),
+} as const;
+
+/** A photo that matches the category, for products without their own. */
+export function categoryImage(categoryName: string | null | undefined): string {
+  const name = (categoryName ?? "").toLowerCase();
+  if (name.includes("custom")) return PHOTOS.custom;
+  if (name.includes("cake")) return PHOTOS.cakes;
+  if (/pastr|patt|puff|croissant|biscuit|cookie/.test(name)) return PHOTOS.pastries;
+  if (/bread|bun|loaf|rusk/.test(name)) return PHOTOS.bread;
+  return PHOTOS.counter;
+}
 
 /** Old placeholder URLs in the data (e.g. example.com) fall back too. */
-export function productImage(url: string | null | undefined): string {
-  if (!url || !url.startsWith("https://") || url.includes("://example.com")) return FALLBACK_IMAGE;
+export function productImage(url: string | null | undefined, categoryName?: string | null): string {
+  if (!url || !url.startsWith("https://") || url.includes("://example.com")) {
+    return categoryImage(categoryName);
+  }
   return url;
 }
 
