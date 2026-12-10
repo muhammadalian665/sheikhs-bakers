@@ -11,7 +11,7 @@ export function RegisterForm({ next }: { next: string }) {
   const [state, formAction] = useActionState(registerAction, initialFormState);
 
   return (
-    <form action={formAction} className="auth-form stack">
+    <form action={formAction} className="stack auth-form-plain">
       <input type="hidden" name="next" value={next} />
 
       <label className="field">

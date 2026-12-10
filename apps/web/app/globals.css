@@ -2237,3 +2237,15 @@ input[type="checkbox"] {
   font-size: 19px;
   font-weight: 800;
 }
+
+.auth-panel .product-title {
+  margin-bottom: 6px;
+}
+
+.auth-panel > .muted {
+  margin: 0 0 24px;
+}
+
+.auth-form-plain .button {
+  margin-top: 4px;
+}

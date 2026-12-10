@@ -10,7 +10,7 @@ export function LoginForm({ next, expired }: { next: string; expired: boolean })
   const [state, formAction] = useActionState(loginAction, initialFormState);
 
   return (
-    <form action={formAction} className="auth-form stack">
+    <form action={formAction} className="stack auth-form-plain">
       {expired && !state.error && (
         <p className="notice">Your session has ended. Please log in again.</p>
       )}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageHeading } from "@/components/PageShell";
+import { AuthLayout } from "@/components/AuthLayout";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -9,12 +9,11 @@ type SearchParams = Promise<{ next?: string; expired?: string }>;
 
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <section className="container narrow featured">
-      <PageHeading eyebrow="Welcome back" title="Log in" />
+    <AuthLayout eyebrow="Welcome back" title="Log in" intro="Log in to order, track your orders and reorder favourites.">
       <Suspense fallback={null}>
         <Form searchParams={searchParams} />
       </Suspense>
-    </section>
+    </AuthLayout>
   );
 }
 

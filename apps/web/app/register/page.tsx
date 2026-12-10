@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageHeading } from "@/components/PageShell";
+import { AuthLayout } from "@/components/AuthLayout";
 import { RegisterForm } from "./RegisterForm";
 
 export const metadata: Metadata = { title: "Create an account" };
@@ -9,14 +9,15 @@ type SearchParams = Promise<{ next?: string }>;
 
 export default function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <section className="container narrow featured">
-      <PageHeading eyebrow="Join us" title="Create an account">
-        <p className="muted">You need an account to order, so we can keep you updated.</p>
-      </PageHeading>
+    <AuthLayout
+      eyebrow="Join us"
+      title="Create an account"
+      intro="We use your phone number to reach you about your order, and your email for order updates."
+    >
       <Suspense fallback={null}>
         <Form searchParams={searchParams} />
       </Suspense>
-    </section>
+    </AuthLayout>
   );
 }
 
