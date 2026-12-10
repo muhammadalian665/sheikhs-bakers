@@ -1,221 +1,147 @@
-
 import Link from "next/link";
-import { connection } from "next/server";
+import { Suspense } from "react";
+import { ProductCard } from "@/components/ProductCard";
+import { ErrorBlock, LoadingBlock } from "@/components/PageShell";
+import { attempt } from "@/lib/api";
+import { getBranches, getProducts } from "@/lib/data";
+import { formatHours, formatPaisa } from "@/lib/format";
+import { getBranchPreference } from "@/lib/session";
 
-interface Product {
-  id: number;
-  name: string;
-  description: string;
-  price: number;
-  imageUrl: string;
-  isAvailable: boolean;
-  category?: {
-    name: string;
-  };
-}
-
-const fallbackImage =
-  "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=900&q=85";
-
-async function getProducts(): Promise<Product[]> {
-  try {
-    await connection();
-
-    const apiUrl = process.env.API_URL ?? "http://localhost:4000";
-
-    const response = await fetch(`${apiUrl}/products`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Products API request failed: ${response.status}`
-      );
-    }
-
-    const result = await response.json();
-
-    const products: Product[] = Array.isArray(result)
-      ? result
-      : result.value ?? [];
-
-    return products;
-  } catch (error) {
-    console.error("Products API error:", error);
-    return [];
-  }
-}
-
-export default async function Home() {
-  const products = await getProducts();
-
-  const availableProducts = products.filter(
-    (product) => product.isAvailable
-  );
-
+export default function Home() {
   return (
     <>
-      <div className="announcement">
-        Fresh from our ovens, every single day
-      </div>
+      <section className="container hero">
+        <div className="hero-copy">
+          <span className="eyebrow">GOOD FOOD. GOOD MOMENTS.</span>
 
-      <header className="container header-shell">
-        <nav className="navbar">
-          <Link href="/" className="brand">
-            Sheikh&apos;s <span>Bakers.</span>
+          <h1>
+            A little joy,
+            <br />
+            <em>freshly baked.</em>
+          </h1>
+
+          <p className="hero-description">
+            From celebration cakes to everyday favourites, order something freshly made from
+            your nearest branch, for delivery or pickup.
+          </p>
+
+          <Link href="/products" className="primary-button">
+            ORDER NOW →
           </Link>
 
-          <div className="nav-links">
-            <Link href="/">Home</Link>
-            <a href="#collection">Our Bakery</a>
-            <a href="#story">Our Story</a>
-            <a href="#contact">Contact</a>
-          </div>
+          <p className="hero-note">
+            Johar Town · DHA · Model Town · Cash on delivery
+          </p>
+        </div>
 
-          <div className="nav-actions">
-            <Link href="#collection" className="nav-cta">
-              Explore Products <span>↗</span>
-            </Link>
-          </div>
-        </nav>
-      </header>
+        <div className="hero-image" role="img" aria-label="Fresh artisan bread from the bakery" />
+      </section>
 
-      <main>
-        <section className="container hero">
-          <div className="hero-copy">
-            <span className="eyebrow">
-              GOOD FOOD. GOOD MOMENTS.
-            </span>
-
-            <h1>
-              A little joy,
-              <br />
-              <em>freshly baked.</em>
-            </h1>
-
-            <p className="hero-description">
-              From celebration cakes to everyday favourites,
-              find something freshly made to make your day
-              a little more special.
-            </p>
-
-            <a href="#collection" className="primary-button">
-              EXPLORE OUR BAKERY →
-            </a>
-
-            <p className="hero-note">
-              Quality ingredients · Freshly prepared · Made with care
-            </p>
-          </div>
-
-          <div
-            className="hero-image"
-            role="img"
-            aria-label="Fresh artisan bread from the bakery"
-          />
-        </section>
-
-        <section className="container featured" id="collection">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">
-                A FEW CUSTOMER FAVOURITES
-              </span>
-              <h2>Something for every occasion.</h2>
-            </div>
-
-            <a href="#contact" className="text-link">
-              View our bakery →
-            </a>
-          </div>
-
-          <div className="product-grid">
-            {availableProducts.length > 0 ? (
-              availableProducts.map((product) => {
-                const image =
-                  product.imageUrl &&
-                  !product.imageUrl.includes("example.com")
-                    ? product.imageUrl
-                    : fallbackImage;
-
-                return (
-                  <article className="product-card" key={product.id}>
-                    <div
-                      className="product-image"
-                      role="img"
-                      aria-label={product.name}
-                      style={{
-                        backgroundImage: `url("${image}")`,
-                      }}
-                    />
-
-                    <div className="product-info">
-                      <span className="eyebrow">
-                        {product.category?.name ?? "FRESHLY BAKED"}
-                      </span>
-
-                      <h3>{product.name}</h3>
-
-                      <p>{product.description}</p>
-
-                      <p>
-                        Rs. {(product.price / 100).toLocaleString("en-PK")}
-                      </p>
-                    </div>
-                  </article>
-                );
-              })
-            ) : (
-              <p>Our freshly baked products will be available soon.</p>
-            )}
-          </div>
-        </section>
-
-        <section className="container story" id="story">
+      <section className="container featured" id="collection">
+        <div className="section-heading">
           <div>
-            <span className="eyebrow">A BAKERY WITH HEART</span>
-            <h2>
-              Good baking
-              <br />
-              brings people together.
-            </h2>
+            <span className="eyebrow">A FEW CUSTOMER FAVOURITES</span>
+            <h2>Something for every occasion.</h2>
           </div>
 
+          <Link href="/products" className="text-link">
+            See the full menu →
+          </Link>
+        </div>
+
+        <Suspense fallback={<LoadingBlock label="Loading favourites…" />}>
+          <Favourites />
+        </Suspense>
+      </section>
+
+      <section className="container story" id="story">
+        <div>
+          <span className="eyebrow">A BAKERY WITH HEART</span>
+          <h2>
+            Good baking
+            <br />
+            brings people together.
+          </h2>
+        </div>
+
+        <div>
+          <p>
+            Some moments call for cake. Some mornings call for fresh bread. And some days simply
+            need a little something sweet.
+          </p>
+
+          <p>
+            At Sheikh&apos;s Bakers, we believe good baking belongs in everyday life as much as it
+            does in life&apos;s biggest celebrations.
+          </p>
+
+          <Link href="#branches" className="text-link">
+            Find your nearest branch →
+          </Link>
+        </div>
+      </section>
+
+      <section className="container featured" id="branches">
+        <div className="section-heading">
           <div>
-            <p>
-              Some moments call for cake. Some mornings call
-              for fresh bread. And some days simply need a
-              little something sweet.
-            </p>
-
-            <p>
-              At Sheikh&apos;s Bakers, we believe good baking
-              belongs in everyday life as much as it does
-              in life&apos;s biggest celebrations.
-            </p>
-
-            <a href="#contact" className="text-link">
-              Get in touch →
-            </a>
-          </div>
-        </section>
-      </main>
-
-      <footer className="footer" id="contact">
-        <div className="container footer-content">
-          <div>
-            <div className="brand">
-              Sheikh&apos;s <span>Bakers.</span>
-            </div>
-            <p>Freshly made for the moments that matter.</p>
-          </div>
-
-          <div>
-            <p>Thank you for making us part of your day.</p>
-            <p>© 2026 Sheikh&apos;s Bakers.</p>
+            <span className="eyebrow">VISIT OR ORDER FROM</span>
+            <h2>Our branches.</h2>
           </div>
         </div>
-      </footer>
+        <Suspense fallback={<LoadingBlock label="Loading branches…" />}>
+          <Branches />
+        </Suspense>
+      </section>
     </>
+  );
+}
+
+async function Favourites() {
+  const result = await attempt(async () => {
+    const branchId = await getBranchPreference();
+    return getProducts({ branchId });
+  });
+  if (!result.ok) return <ErrorBlock message={result.error} />;
+
+  const shown = result.data.filter((p) => p.available).slice(0, 6);
+  if (shown.length === 0) {
+    return <p className="empty">Our freshly baked products will be available soon.</p>;
+  }
+  return (
+    <div className="product-grid">
+      {shown.map((product, index) => (
+        <ProductCard key={product.id} product={product} preload={index < 3} />
+      ))}
+    </div>
+  );
+}
+
+async function Branches() {
+  const result = await attempt(getBranches);
+  if (!result.ok) return <ErrorBlock message={result.error} />;
+
+  return (
+    <div className="branch-grid">
+      {result.data.map((branch) => (
+        <article className="branch-card" key={branch.id}>
+          <h3>{branch.name}</h3>
+          <p>{branch.address}</p>
+          <p>{formatHours(branch.opensAt, branch.closesAt)}</p>
+          {branch.phone && (
+            <p>
+              <a href={`tel:${branch.phone}`} className="text-link">
+                {branch.phone}
+              </a>
+            </p>
+          )}
+          {branch.deliveryZones.length > 0 && (
+            <p className="muted small">
+              Delivers to {branch.deliveryZones.map((z) => z.name).join(", ")} · from{" "}
+              {formatPaisa(Math.min(...branch.deliveryZones.map((z) => z.feePaisa)))}
+            </p>
+          )}
+        </article>
+      ))}
+    </div>
   );
 }

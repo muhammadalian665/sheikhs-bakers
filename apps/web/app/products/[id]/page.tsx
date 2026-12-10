@@ -1,167 +1,85 @@
-
+import Image from "next/image";
 import Link from "next/link";
-import { connection } from "next/server";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { BranchPicker } from "@/components/BranchPicker";
+import { ErrorBlock, LoadingBlock } from "@/components/PageShell";
+import { attempt } from "@/lib/api";
+import { getBranches, getProduct } from "@/lib/data";
+import { canOptimizeImage, productImage } from "@/lib/format";
+import { getBranchPreference, getSession } from "@/lib/session";
+import { AddToCartForm } from "./AddToCartForm";
 
-interface Product {
-  id: number;
-  name: string;
-  description: string;
-  price: number;
-  imageUrl: string;
-  isAvailable: boolean;
-  category?: {
-    name: string;
-  };
+type Params = Promise<{ id: string }>;
+
+export default function ProductDetailsPage({ params }: { params: Params }) {
+  return (
+    <section className="container featured">
+      <Link href="/products" className="eyebrow">
+        ← BACK TO THE MENU
+      </Link>
+      <Suspense fallback={<LoadingBlock label="Loading product…" />}>
+        <ProductDetails params={params} />
+      </Suspense>
+    </section>
+  );
 }
 
-const fallbackImage =
-  "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=900&q=85";
-
-async function getProduct(id: string): Promise<Product | null> {
-  try {
-    await connection();
-
-    const apiUrl = process.env.API_URL ?? "http://localhost:4000";
-
-    const response = await fetch(`${apiUrl}/products/${id}`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error("Product details API error:", error);
-    return null;
-  }
-}
-
-export default async function ProductDetailsPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+async function ProductDetails({ params }: { params: Params }) {
   const { id } = await params;
-  const product = await getProduct(id);
 
-  if (product === null) {
-    notFound();
+  const result = await attempt(async () => {
+    const [branchId, session] = await Promise.all([getBranchPreference(), getSession()]);
+    const [product, branches] = await Promise.all([getProduct(id, branchId), getBranches()]);
+    return { product, branches, branchId, session };
+  });
+
+  if (!result.ok) {
+    if (result.status === 404 || result.status === 400) notFound();
+    return <ErrorBlock message={result.error} />;
   }
 
-  const image =
-    product.imageUrl && !product.imageUrl.includes("example.com")
-      ? product.imageUrl
-      : fallbackImage;
+  const { product, branches, branchId, session } = result.data;
+  const selectedBranch = branches.find((b) => b.id === branchId) ?? null;
+  const image = productImage(product.imageUrl);
+  const leadHours = Math.ceil(product.leadTimeMinutes / 60);
 
   return (
-    <>
-      <div className="announcement">
-        Fresh from our ovens, every single day
+    <div className="product-detail">
+      <div className="product-detail-image">
+        <Image
+          src={image}
+          alt={product.name}
+          fill
+          sizes="(max-width: 900px) 100vw, 50vw"
+          preload
+          unoptimized={!canOptimizeImage(image)}
+        />
       </div>
 
-      <header className="container header-shell">
-        <nav className="navbar">
-          <Link href="/" className="brand">
-            Sheikh&apos;s <span>Bakers.</span>
-          </Link>
+      <div className="stack">
+        <span className="eyebrow">{product.category.name.toUpperCase()}</span>
+        <h1 className="product-title">{product.name}</h1>
+        {product.description && <p className="muted">{product.description}</p>}
+        {product.isMadeToOrder && (
+          <p className="notice">
+            Made to order: please schedule at least {leadHours} hour{leadHours === 1 ? "" : "s"} ahead.
+          </p>
+        )}
 
-          <div className="nav-links">
-            <Link href="/">Home</Link>
-            <Link href="/products">Our Bakery</Link>
-            <Link href="/#story">Our Story</Link>
-            <Link href="/#contact">Contact</Link>
-          </div>
+        <BranchPicker branches={branches} selectedId={selectedBranch?.id ?? null} />
 
-          <div className="nav-actions">
-            <Link href="/products" className="nav-cta">
-              Back to Bakery <span>↗</span>
-            </Link>
-          </div>
-        </nav>
-      </header>
+        {selectedBranch && !product.available && (
+          <p className="notice error">Not available at {selectedBranch.name} right now.</p>
+        )}
 
-      <main>
-        <section className="container featured">
-          <Link href="/products" className="eyebrow">
-            ← BACK TO OUR BAKERY
-          </Link>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
-              gap: "48px",
-              alignItems: "center",
-              marginTop: "36px",
-            }}
-          >
-            <div
-              role="img"
-              aria-label={product.name}
-              style={{
-                width: "100%",
-                minHeight: "420px",
-                backgroundImage: `url("${image}")`,
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-                borderRadius: "8px",
-              }}
-            />
-
-            <div>
-              <span className="eyebrow">
-                {product.category?.name ?? "FRESHLY BAKED"}
-              </span>
-
-              <h1
-                style={{
-                  fontFamily: "Georgia, serif",
-                  fontSize: "clamp(36px, 5vw, 56px)",
-                  lineHeight: 1.15,
-                  margin: "18px 0",
-                  color: "var(--chocolate)",
-                }}
-              >
-                {product.name}
-              </h1>
-
-              <p style={{ color: "var(--muted)", lineHeight: 1.9 }}>
-                {product.description}
-              </p>
-
-              <p className="catalog-price" style={{ fontSize: "24px" }}>
-                Rs. {(product.price / 100).toLocaleString("en-PK")}
-              </p>
-
-              <p style={{ marginTop: "18px", color: "var(--muted)" }}>
-                {product.isAvailable
-                  ? "Freshly available"
-                  : "Currently unavailable"}
-              </p>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="footer" id="contact">
-        <div className="container footer-content">
-          <div>
-            <div className="brand">
-              Sheikh&apos;s <span>Bakers.</span>
-            </div>
-            <p>Freshly made for the moments that matter.</p>
-          </div>
-
-          <div>
-            <p>Thank you for making us part of your day.</p>
-            <p>© 2026 Sheikh&apos;s Bakers.</p>
-          </div>
-        </div>
-      </footer>
-    </>
+        <AddToCartForm
+          variants={product.variants}
+          branchId={selectedBranch?.id ?? null}
+          returnTo={`/products/${product.slug}`}
+          signedIn={!!session}
+        />
+      </div>
+    </div>
   );
 }
