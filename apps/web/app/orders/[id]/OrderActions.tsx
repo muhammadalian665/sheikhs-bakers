@@ -10,7 +10,7 @@ export function CancelOrderButton({ orderId }: { orderId: number }) {
   return (
     <form
       action={formAction}
-      className="stack"
+      className="stack start"
       onSubmit={(event) => {
         if (!window.confirm("Cancel this order?")) event.preventDefault();
       }}
@@ -27,7 +27,7 @@ export function CancelOrderButton({ orderId }: { orderId: number }) {
 export function ReorderButton({ orderId }: { orderId: number }) {
   const [state, formAction] = useActionState(reorderAction, initialFormState);
   return (
-    <form action={formAction} className="stack">
+    <form action={formAction} className="stack start">
       <input type="hidden" name="orderId" value={orderId} />
       <SubmitButton pendingText="Adding to cart…">Order again</SubmitButton>
       <FormMessage state={state} />

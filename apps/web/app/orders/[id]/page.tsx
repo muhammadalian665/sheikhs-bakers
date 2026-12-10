@@ -64,14 +64,15 @@ async function OrderDetails({ params, searchParams }: { params: Params; searchPa
 
       <div className="order-header">
         <div>
-          <h1 className="product-title">Order {order.orderNo}</h1>
+          <span className="kicker">{order.fulfilment === "DELIVERY" ? "Delivery order" : "Pickup order"}</span>
+          <h1 className="product-title">{order.orderNo}</h1>
           <p className="muted">
-            Placed {formatDateTime(order.createdAt)} · {order.branch.name}
+            Placed {formatDateTime(order.createdAt)} at {order.branch.name}
             {order.branch.phone && (
               <>
                 {" "}·{" "}
                 <a href={`tel:${order.branch.phone}`} className="text-link">
-                  {order.branch.phone}
+                  Call {order.branch.phone}
                 </a>
               </>
             )}
@@ -88,8 +89,9 @@ async function OrderDetails({ params, searchParams }: { params: Params; searchPa
         <ol className="timeline" aria-label="Order progress">
           {steps.map((step) => {
             const at = reached.get(step as Order["status"]);
+            const current = step === order.status;
             return (
-              <li key={step} className={at ? "done" : ""}>
+              <li key={step} className={`${at ? "done" : ""}${current ? " current" : ""}`} aria-current={current ? "step" : undefined}>
                 <span className="timeline-dot" aria-hidden />
                 <span>{STATUS_LABEL[step as Order["status"]]}</span>
                 {at && <span className="muted small">{formatTime(at)}</span>}
@@ -101,42 +103,58 @@ async function OrderDetails({ params, searchParams }: { params: Params; searchPa
 
       <div className="cart-layout">
         <div className="stack">
-          <h2 className="section-title">Items</h2>
-          <ul className="checkout-items">
-            {order.items.map((item) => (
-              <li key={item.id}>
-                <span>
-                  {item.qty} × {item.nameSnapshot} ({item.variantLabel})
-                </span>
-                <span>{formatPaisa(item.lineTotalPaisa)}</span>
-              </li>
-            ))}
-          </ul>
-
-          <h2 className="section-title">{order.fulfilment === "DELIVERY" ? "Delivery" : "Pickup"}</h2>
+          <h2 className="section-title">{order.fulfilment === "DELIVERY" ? "Delivering to" : "Collect from"}</h2>
           {order.addressSnapshot ? (
             <p>
               {order.addressSnapshot.line1}, {order.addressSnapshot.area}, {order.addressSnapshot.city}
             </p>
           ) : (
-            <p>Pick up from {order.branch.name}{order.branch.address ? `, ${order.branch.address}` : ""}.</p>
+            <p>
+              {order.branch.name}
+              {order.branch.address ? `, ${order.branch.address}` : ""}
+            </p>
           )}
           <p className="muted">
             {order.scheduledFor ? `Scheduled for ${formatDateTime(order.scheduledFor)}` : "As soon as possible"}
           </p>
-          {order.notes && <p className="muted">Notes: {order.notes}</p>}
+          {order.notes && <p className="note">Your note: {order.notes}</p>}
+
+          {isCustomer && order.status === "PLACED" && (
+            <div className="stack">
+              <p className="muted small">You can cancel until the bakery starts preparing your order.</p>
+              <CancelOrderButton orderId={order.id} />
+            </div>
+          )}
+          {isCustomer && !isCancelled && !isFinal && order.status !== "PLACED" && (
+            <p className="muted small">Your order is already being prepared. To change it, please call the branch.</p>
+          )}
+          {isCustomer && isFinal && <ReorderButton orderId={order.id} />}
         </div>
 
-        <aside className="summary-card">
-          <h2>Payment</h2>
-          <dl>
+        {/* Printed like a bakery receipt */}
+        <aside className="receipt" aria-label="Receipt">
+          <p className="receipt-head">
+            <strong>Sheikh&apos;s Bakers · {order.branch.name}</strong>
+            <span className="muted small">{order.orderNo}</span>
+          </p>
+          <ul className="summary-items">
+            {order.items.map((item) => (
+              <li key={item.id}>
+                <span>
+                  {item.qty} × {item.nameSnapshot} <span className="muted">({item.variantLabel})</span>
+                </span>
+                <span className="nowrap">{formatPaisa(item.lineTotalPaisa)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="receipt-totals">
             <div>
               <dt>Subtotal</dt>
               <dd>{formatPaisa(order.subtotalPaisa)}</dd>
             </div>
             <div>
-              <dt>Delivery</dt>
-              <dd>{formatPaisa(order.deliveryFeePaisa)}</dd>
+              <dt>{order.fulfilment === "DELIVERY" ? "Delivery" : "Pickup"}</dt>
+              <dd>{order.deliveryFeePaisa ? formatPaisa(order.deliveryFeePaisa) : "Free"}</dd>
             </div>
             <div className="total">
               <dt>Total</dt>
@@ -144,16 +162,9 @@ async function OrderDetails({ params, searchParams }: { params: Params; searchPa
             </div>
           </dl>
           <p className="muted small">
-            Cash on delivery · {order.paymentStatus === "PAID" ? "Paid" : "To be paid"}
+            Cash {order.fulfilment === "DELIVERY" ? "on delivery" : "at pickup"} ·{" "}
+            <strong>{order.paymentStatus === "PAID" ? "Paid" : "To be paid"}</strong>
           </p>
-
-          {isCustomer && order.status === "PLACED" && <CancelOrderButton orderId={order.id} />}
-          {isCustomer && !isCancelled && !isFinal && order.status !== "PLACED" && (
-            <p className="muted small">
-              Your order is already being prepared. To change it, please call the branch.
-            </p>
-          )}
-          {isCustomer && isFinal && <ReorderButton orderId={order.id} />}
         </aside>
       </div>
     </div>

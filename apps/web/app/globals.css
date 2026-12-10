@@ -144,6 +144,11 @@ h3 {
   gap: 32px;
 }
 
+/* Children keep their natural width (e.g. a single action button) */
+.stack.start {
+  align-items: flex-start;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -2198,4 +2203,37 @@ input[type="checkbox"] {
   display: flex;
   justify-content: space-between;
   gap: 12px;
+}
+
+.receipt-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 14px;
+}
+
+.receipt-totals {
+  margin: 12px 0;
+}
+
+.receipt-totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 15px;
+}
+
+.receipt-totals dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.receipt-totals .total {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 2px solid var(--ink);
+  font-size: 19px;
+  font-weight: 800;
 }
