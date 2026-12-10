@@ -1,43 +1,22 @@
-
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  UseGuards,
-  Req,
-  Patch,
+  Controller,
+  Delete,
+  Get,
   Param,
   ParseIntPipe,
-  Delete,
+  Patch,
+  Post,
+  Put,
+  UseGuards,
 } from '@nestjs/common';
-
 import { CartService } from './cart.service.js';
-
+import { AddToCartDto, SetCartBranchDto, UpdateCartItemDto } from './dto/cart.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { UserRole } from '../generated/prisma/enums.js';
-
-import { IsInt, Min, Max } from 'class-validator';
-
-class AddToCartDto {
-  @IsInt()
-  @Min(1)
-  productId: number;
-
-  @IsInt()
-  @Min(1)
-  @Max(20)
-  quantity: number;
-}
-
-class UpdateCartItemDto {
-  @IsInt()
-  @Min(1)
-  @Max(20)
-  quantity: number;
-}
+import { CurrentUser, type AuthUser } from '../common/auth-user.js';
 
 @Controller('cart')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -46,48 +25,39 @@ export class CartController {
   constructor(private readonly cartService: CartService) {}
 
   @Get()
-  getCart(@Req() request: any) {
-    return this.cartService.getCart(request.user.sub);
+  getCart(@CurrentUser() user: AuthUser) {
+    return this.cartService.getCart(user.sub);
+  }
+
+  @Put('branch')
+  setBranch(@CurrentUser() user: AuthUser, @Body() data: SetCartBranchDto) {
+    return this.cartService.setBranch(user.sub, data.branchId);
   }
 
   @Post('items')
-  addToCart(
-    @Req() request: any,
-    @Body() addToCartDto: AddToCartDto,
-  ) {
-    return this.cartService.addToCart(
-      request.user.sub,
-      addToCartDto.productId,
-      addToCartDto.quantity,
-    );
+  addToCart(@CurrentUser() user: AuthUser, @Body() data: AddToCartDto) {
+    return this.cartService.addToCart(user.sub, data.variantId, data.quantity);
   }
 
-  @Patch('items/:productId')
+  @Patch('items/:variantId')
   updateQuantity(
-    @Req() request: any,
-    @Param('productId', ParseIntPipe) productId: number,
-    @Body() updateCartItemDto: UpdateCartItemDto,
+    @CurrentUser() user: AuthUser,
+    @Param('variantId', ParseIntPipe) variantId: number,
+    @Body() data: UpdateCartItemDto,
   ) {
-    return this.cartService.updateQuantity(
-      request.user.sub,
-      productId,
-      updateCartItemDto.quantity,
-    );
+    return this.cartService.updateQuantity(user.sub, variantId, data.quantity);
   }
 
-  @Delete('items/:productId')
+  @Delete('items/:variantId')
   removeFromCart(
-    @Req() request: any,
-    @Param('productId', ParseIntPipe) productId: number,
+    @CurrentUser() user: AuthUser,
+    @Param('variantId', ParseIntPipe) variantId: number,
   ) {
-    return this.cartService.removeFromCart(
-      request.user.sub,
-      productId,
-    );
+    return this.cartService.removeFromCart(user.sub, variantId);
   }
 
   @Delete()
-  clearCart(@Req() request: any) {
-    return this.cartService.clearCart(request.user.sub);
+  clearCart(@CurrentUser() user: AuthUser) {
+    return this.cartService.clearCart(user.sub);
   }
 }
