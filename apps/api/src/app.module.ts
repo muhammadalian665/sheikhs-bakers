@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AppThrottlerGuard } from './common/throttler.guard.js';
 import { createObserveModule } from '@nestjs/observe';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -13,6 +14,7 @@ import { CartModule } from './cart/cart.module.js';
 import { AddressesModule } from './addresses/addresses.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { HealthModule } from './health/health.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -30,8 +32,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
+    ScheduleModule.forRoot(),
     PrismaModule,
     AuditModule,
+    NotificationsModule,
     AuthModule,
     BranchesModule,
     CategoriesModule,

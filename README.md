@@ -19,7 +19,7 @@ pnpm install
 
 # 1. Database
 cp .env.example .env                # set POSTGRES_PASSWORD
-docker compose --env-file .env -f infra/docker-compose.yml up -d
+docker compose --env-file .env -f infra/docker-compose.yml up -d   # PostgreSQL + Mailpit
 
 # 2. API (http://localhost:4000/api/v1)
 cp apps/api/.env.example apps/api/.env   # set DATABASE_URL and a 32+ char JWT_SECRET
@@ -43,6 +43,11 @@ Seeded accounts (password = `SEED_PASSWORD`):
 | Johar Town staff | `staff.johar-town@sheikhsbakers.local` |
 | DHA staff | `staff.dha@sheikhsbakers.local` |
 | Model Town staff | `staff.model-town@sheikhsbakers.local` |
+
+Emails (order confirmation, delivered/collected, cancelled) are sent by a
+background worker from an outbox table. Locally they all land in **Mailpit**
+at http://localhost:8025, and nothing reaches real inboxes. Without
+`SMTP_HOST` in `apps/api/.env` they are written to the API log instead.
 
 Customers sign up on the website. The seeded menu items, delivery areas and
 fees are **sample data**: replace them with the client's real menu via

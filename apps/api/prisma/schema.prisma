@@ -307,3 +307,27 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([at(sort: Desc)])
 }
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/// Outbox for emails (SRS §17): written in the same transaction as the change
+/// it announces, then sent by a background worker with retries.
+model Notification {
+  id        Int                @id @default(autoincrement())
+  type      String
+  to        String
+  subject   String
+  body      String
+  status    NotificationStatus @default(PENDING)
+  attempts  Int                @default(0)
+  lastError String?
+  sendAfter DateTime           @default(now())
+  sentAt    DateTime?
+  createdAt DateTime           @default(now())
+
+  @@index([status, sendAfter])
+}

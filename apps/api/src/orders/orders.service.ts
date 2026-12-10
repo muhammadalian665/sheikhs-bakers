@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { CartService } from '../cart/cart.service.js';
+import { emailTemplates, NotificationsService } from '../notifications/notifications.service.js';
 import { AppError } from '../common/http-exception.filter.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { isAdmin, scopeBranch } from '../common/branch-scope.js';
@@ -65,7 +66,15 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly cart: CartService,
+    private readonly notifications: NotificationsService,
   ) {}
+
+  /** The customer's email address, read inside the transaction. */
+  private async customerEmail(tx: Prisma.TransactionClient, userId: number | null) {
+    if (!userId) return null;
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { email: true } });
+    return user?.email ?? null;
+  }
 
   // ───────────────────────── Checkout (CU-07, CU-08) ─────────────────────────
 
@@ -117,7 +126,7 @@ export class OrdersService {
 
     const customer = await tx.user.findUniqueOrThrow({
       where: { id: user.sub },
-      select: { name: true, phone: true },
+      select: { name: true, phone: true, email: true },
     });
 
     const cart = await tx.cart.findUnique({
@@ -298,6 +307,9 @@ export class OrdersService {
 
     await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
 
+    // CU-13 / SY-01: confirmation email, sent by the outbox worker
+    await this.notifications.enqueue(tx, { ...emailTemplates.orderPlaced(order), to: customer.email });
+
     await this.audit.log(
       {
         actor: user,
@@ -420,6 +432,11 @@ export class OrdersService {
           note: data.note,
         },
       });
+      if (completed) {
+        const to = await this.customerEmail(tx, order.userId);
+        if (to) await this.notifications.enqueue(tx, { ...emailTemplates.orderCompleted(order), to });
+      }
+
       await this.audit.log(
         {
           actor: user,
@@ -487,6 +504,14 @@ export class OrdersService {
           note: data.reason ?? 'Cancelled by customer',
         },
       });
+      const to = await this.customerEmail(tx, order.userId);
+      if (to) {
+        await this.notifications.enqueue(tx, {
+          ...emailTemplates.orderCancelled({ ...order, cancelledReason: data.reason ?? null }),
+          to,
+        });
+      }
+
       await this.audit.log(
         {
           actor: user,

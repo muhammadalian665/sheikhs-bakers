@@ -20,4 +20,7 @@ if (!url.pathname.endsWith('_test')) {
 
 process.env.DATABASE_URL = url.toString();
 process.env.NODE_ENV = 'test';
+// Never send real email from tests: the mail provider writes to the log instead.
+process.env.SMTP_HOST = '';
+process.env.PUBLIC_WEB_URL = 'https://shop.example';
 process.env.JWT_SECRET ??= 'e2e-only-secret-that-is-at-least-32-characters';
