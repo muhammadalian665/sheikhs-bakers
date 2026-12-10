@@ -95,11 +95,14 @@ model User {
   role      UserRole @default(CUSTOMER)
   branchId  Int?
   isActive  Boolean  @default(true)
+  /// Sessions issued before this moment are rejected (set on password reset).
+  passwordChangedAt DateTime?
 
-  branch    Branch?   @relation(fields: [branchId], references: [id])
-  cart      Cart?
-  addresses Address[]
-  orders    Order[]
+  branch              Branch?              @relation(fields: [branchId], references: [id])
+  cart                Cart?
+  addresses           Address[]
+  orders              Order[]
+  passwordResetTokens PasswordResetToken[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -330,4 +333,19 @@ model Notification {
   createdAt DateTime           @default(now())
 
   @@index([status, sendAfter])
+}
+
+/// CU-04: single-use password reset links. Only a SHA-256 hash of the secret
+/// is stored, so a database leak cannot be used to reset passwords.
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

@@ -89,3 +89,32 @@ export async function logoutAction() {
   revalidatePath("/", "layout");
   redirect("/");
 }
+
+/** CU-04: request a reset link. Always shows the same message. */
+export async function forgotPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const email = String(formData.get("email") ?? "").trim();
+  try {
+    const res = await api<{ message: string }>("/auth/forgot-password", { method: "POST", body: { email } });
+    return { success: res.message, values: { email } };
+  } catch (error) {
+    return { error: errorMessage(error), values: { email } };
+  }
+}
+
+/** CU-04: choose a new password from the emailed link. */
+export async function resetPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const token = String(formData.get("token") ?? "");
+  const password = String(formData.get("password") ?? "");
+  if (password !== String(formData.get("confirmPassword") ?? "")) {
+    return { error: "The two passwords don't match." };
+  }
+  try {
+    await api("/auth/reset-password", { method: "POST", body: { token, password } });
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+  // Any session in this browser belonged to the old password
+  await clearSession();
+  revalidatePath("/", "layout");
+  redirect("/login?reset=1");
+}

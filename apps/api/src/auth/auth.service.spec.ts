@@ -4,6 +4,7 @@ import * as bcrypt from 'bcryptjs';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { AuditService } from '../audit/audit.service.js';
 import { AuthService } from './auth.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 
 function setup(existingUser: unknown = null) {
   const prisma = {
@@ -14,10 +15,12 @@ function setup(existingUser: unknown = null) {
   };
   const jwt = { signAsync: vi.fn().mockResolvedValue('signed-token') };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
+  const notifications = { enqueue: vi.fn().mockResolvedValue(undefined) };
   const service = new AuthService(
     prisma as unknown as PrismaService,
     jwt as unknown as JwtService,
     audit as unknown as AuditService,
+    notifications as unknown as NotificationsService,
   );
   return { service, prisma, jwt, audit };
 }

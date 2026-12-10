@@ -13,6 +13,9 @@ describe('Order emails through the outbox (CU-13, SY-01, SRS §17)', () => {
     ctx = await createApp();
     server = ctx.app.getHttpServer();
     worker = ctx.app.get(NotificationsWorker);
+    // Other test files queue emails they never send; start from an empty
+    // queue so the worker's batch contains this file's emails.
+    await ctx.prisma.notification.updateMany({ where: { status: 'PENDING' }, data: { status: 'SENT' } });
   });
   afterAll(() => ctx.app.close());
 

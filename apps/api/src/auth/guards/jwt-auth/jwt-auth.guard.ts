@@ -23,7 +23,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Access token is missing');
     }
 
-    let payload: { sub?: number };
+    let payload: { sub?: number; iat?: number };
     try {
       payload = await this.jwtService.verifyAsync(authHeader.slice(7));
     } catch {
@@ -42,11 +42,18 @@ export class JwtAuthGuard implements CanActivate {
             role: true,
             branchId: true,
             isActive: true,
+            passwordChangedAt: true,
           },
         })
       : null;
 
-    if (!user || !user.isActive) {
+    // After a password reset, sessions started before it are refused.
+    const issuedBeforeReset =
+      !!user?.passwordChangedAt &&
+      typeof payload.iat === 'number' &&
+      payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000);
+
+    if (!user || !user.isActive || issuedBeforeReset) {
       throw new UnauthorizedException('Your session is no longer valid');
     }
 

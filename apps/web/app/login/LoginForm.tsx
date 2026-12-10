@@ -6,11 +6,16 @@ import { loginAction } from "@/app/actions/auth";
 import { initialFormState } from "@/app/actions/state";
 import { FormMessage, SubmitButton } from "@/components/forms";
 
-export function LoginForm({ next, expired }: { next: string; expired: boolean }) {
+export function LoginForm({ next, expired, reset }: { next: string; expired: boolean; reset: boolean }) {
   const [state, formAction] = useActionState(loginAction, initialFormState);
 
   return (
     <form action={formAction} className="stack auth-form-plain">
+      {reset && !state.error && (
+        <p className="notice success" role="status">
+          Your password has been changed. Please log in with your new password.
+        </p>
+      )}
       {expired && !state.error && (
         <p className="notice">Your session has ended. Please log in again.</p>
       )}
@@ -31,6 +36,9 @@ export function LoginForm({ next, expired }: { next: string; expired: boolean })
         <span>Password</span>
         <input name="password" type="password" autoComplete="current-password" required />
       </label>
+      <Link href="/forgot-password" className="text-link small">
+        Forgot your password?
+      </Link>
 
       <FormMessage state={state} />
       <SubmitButton pendingText="Logging in…">Log in</SubmitButton>

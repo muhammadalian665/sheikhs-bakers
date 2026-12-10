@@ -127,6 +127,26 @@ export const emailTemplates = {
   },
 };
 
+/** CU-04: password reset link (valid for a limited time, single use). */
+export function passwordResetEmail(name: string, link: string, minutes: number): Omit<OutgoingEmail, 'to'> {
+  return {
+    type: 'PASSWORD_RESET',
+    subject: "Reset your Sheikh's Bakers password",
+    body: [
+      `Hi ${name},`,
+      '',
+      'We received a request to reset your password. Use this link to choose a new one:',
+      '',
+      link,
+      '',
+      `The link works once and expires in ${minutes} minutes.`,
+      "If you didn't ask for this, you can ignore this email: your password stays the same.",
+      '',
+      "Sheikh's Bakers",
+    ].join('\n'),
+  };
+}
+
 /**
  * Outbox (SRS §17). Call `enqueue` with the transaction client so the email
  * is stored only if the change it announces is committed.

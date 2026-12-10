@@ -5,7 +5,7 @@ import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
 
-type SearchParams = Promise<{ next?: string; expired?: string }>;
+type SearchParams = Promise<{ next?: string; expired?: string; reset?: string }>;
 
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -18,6 +18,6 @@ export default function LoginPage({ searchParams }: { searchParams: SearchParams
 }
 
 async function Form({ searchParams }: { searchParams: SearchParams }) {
-  const { next, expired } = await searchParams;
-  return <LoginForm next={next ?? ""} expired={expired === "1"} />;
+  const { next, expired, reset } = await searchParams;
+  return <LoginForm next={next ?? ""} expired={expired === "1"} reset={reset === "1"} />;
 }

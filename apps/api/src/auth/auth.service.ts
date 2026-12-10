@@ -1,8 +1,10 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -11,6 +13,13 @@ import { isUniqueViolation } from '../common/prisma-errors.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { NotificationsService, passwordResetEmail } from '../notifications/notifications.service.js';
+import { env } from '../config/env.js';
+
+/** How long a password reset link works (CU-04). */
+export const RESET_LINK_MINUTES = 30;
+
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /** Fields that are safe to return to the client. */
 const PUBLIC_USER = {
@@ -32,6 +41,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async signup(data: SignupDto) {
@@ -137,5 +147,79 @@ export class AuthService {
       data,
       select: PUBLIC_USER,
     });
+  }
+
+  /**
+   * CU-04: emails a single-use reset link. Always succeeds with the same
+   * message, so the page can't be used to find out who has an account.
+   */
+  async forgotPassword(email: string, ip?: string) {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (user?.isActive) {
+      const token = randomBytes(32).toString('base64url');
+      await this.prisma.$transaction(async (tx) => {
+        // Only the newest link works
+        await tx.passwordResetToken.updateMany({
+          where: { userId: user.id, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        await tx.passwordResetToken.create({
+          data: {
+            userId: user.id,
+            tokenHash: hashToken(token),
+            expiresAt: new Date(Date.now() + RESET_LINK_MINUTES * 60_000),
+          },
+        });
+        const link = `${env().PUBLIC_WEB_URL}/reset-password?token=${token}`;
+        await this.notifications.enqueue(tx, {
+          ...passwordResetEmail(user.name, link, RESET_LINK_MINUTES),
+          to: user.email,
+        });
+        await this.audit.log(
+          { actor: { sub: user.id, role: user.role }, action: 'PASSWORD_RESET_REQUESTED', entity: 'User', entityId: user.id, ip },
+          tx,
+        );
+      });
+    }
+
+    return {
+      message: 'If an account exists for that email, we have sent a link to reset the password.',
+    };
+  }
+
+  /** CU-04: sets a new password from a valid link and ends all other sessions. */
+  async resetPassword(token: string, password: string, ip?: string) {
+    const record = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash: hashToken(token) },
+      include: { user: true },
+    });
+
+    if (!record || record.usedAt || record.expiresAt < new Date() || !record.user.isActive) {
+      throw new BadRequestException('This reset link has expired or was already used. Please ask for a new one.');
+    }
+
+    const hashed = await bcrypt.hash(password, 12);
+    await this.prisma.$transaction(async (tx) => {
+      // Conditional, so the same link can't be used twice at the same moment
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: { id: record.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (claimed.count === 0) {
+        throw new BadRequestException('This reset link has expired or was already used. Please ask for a new one.');
+      }
+      await tx.user.update({
+        where: { id: record.userId },
+        // Sessions issued before now stop working (see JwtAuthGuard)
+        data: { password: hashed, passwordChangedAt: new Date() },
+      });
+      await this.audit.log(
+        { actor: { sub: record.user.id, role: record.user.role }, action: 'PASSWORD_RESET', entity: 'User', entityId: record.userId, ip },
+        tx,
+      );
+    });
+
+    return { message: 'Your password has been changed. Please log in with your new password.' };
   }
 }
