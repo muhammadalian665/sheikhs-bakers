@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Rozha_One } from "next/font/google";
+import { Suspense } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { FooterGate } from "@/components/FooterGate";
 import "./globals.css";
 
 /** The one display face, self-hosted and subset by Next.js (SRS §6). */
@@ -40,7 +42,12 @@ export default function RootLayout({
         </a>
         <SiteHeader />
         <main id="main">{children}</main>
-        <SiteFooter />
+        {/* Reads the URL, so it streams in after the page (cacheComponents) */}
+        <Suspense fallback={null}>
+          <FooterGate>
+            <SiteFooter />
+          </FooterGate>
+        </Suspense>
       </body>
     </html>
   );

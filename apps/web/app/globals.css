@@ -1891,6 +1891,7 @@ input[type="checkbox"] {
 }
 
 .bar-track {
+  display: block;
   height: 14px;
   border-radius: 3px;
   background: var(--wash);
@@ -1898,6 +1899,7 @@ input[type="checkbox"] {
 }
 
 .bar-fill {
+  display: block;
   height: 100%;
   background: var(--berry);
 }
@@ -2248,4 +2250,24 @@ input[type="checkbox"] {
 
 .auth-form-plain .button {
   margin-top: 4px;
+}
+
+.status-counts {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.status-counts li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel .bar-list {
+  margin-top: 12px;
 }
