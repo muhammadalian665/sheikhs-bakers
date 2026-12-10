@@ -1,0 +1,29 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+/**
+ * Polling (SRS ADR-6, Phase 1–2): re-fetches the page's server data every
+ * few seconds while the tab is visible, and right away when it comes back
+ * into view or the connection returns.
+ */
+export function AutoRefresh({ seconds = 15 }: { seconds?: number }) {
+  const router = useRouter();
+
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) router.refresh();
+    };
+    const timer = window.setInterval(tick, seconds * 1000);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("online", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("online", tick);
+    };
+  }, [router, seconds]);
+
+  return null;
+}

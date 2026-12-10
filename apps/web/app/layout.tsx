@@ -1,5 +1,6 @@
-
 import type { Metadata } from "next";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,16 +9,9 @@ export const metadata: Metadata = {
     template: "%s | Sheikh's Bakers",
   },
   description:
-    "Discover freshly baked cakes, breads, pastries and more at Sheikh's Bakers. Quality ingredients, beautiful creations and unforgettable taste.",
+    "Order freshly baked cakes, breads and pastries from Sheikh's Bakers in Johar Town, DHA and Model Town, Lahore. Delivery or pickup, cash on delivery.",
   applicationName: "Sheikh's Bakers",
-  keywords: [
-    "Sheikh's Bakers",
-    "bakery",
-    "cakes",
-    "fresh bread",
-    "pastries",
-    "bakery Lahore",
-  ],
+  keywords: ["Sheikh's Bakers", "bakery", "cakes", "fresh bread", "pastries", "bakery Lahore"],
 };
 
 export default function RootLayout({
@@ -27,7 +21,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body>
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
+        <SiteHeader />
+        <main id="main">{children}</main>
+        <SiteFooter />
+      </body>
     </html>
   );
 }
