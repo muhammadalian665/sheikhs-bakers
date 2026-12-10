@@ -74,7 +74,7 @@ describe('Orders, stock safety and branch scoping (e2e)', () => {
       ]);
       const third = await checkout(ctx, token, { fulfilment: 'PICKUP' }, key).expect(200);
 
-      expect([a.status, b.status].sort()).toEqual([200, 201]);
+      expect([a.status, b.status].sort((x, y) => x - y)).toEqual([200, 201]);
       expect(a.body.id).toBe(b.body.id);
       expect(third.body.id).toBe(a.body.id);
       expect(await ctx.prisma.order.count({ where: { idempotencyKey: key } })).toBe(1);
