@@ -2317,3 +2317,133 @@ input[type="checkbox"] {
     color: #000;
   }
 }
+
+/* ───────── Stock and recipes (AD-05, ST-06) ───────── */
+
+.data-table tbody th {
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.section-title.spaced {
+  margin-top: 48px;
+}
+
+.row.align-end {
+  align-items: flex-end;
+}
+
+.amount-input {
+  display: flex;
+  gap: 6px;
+}
+
+.amount-input input {
+  width: 130px;
+}
+
+.amount-input select {
+  width: auto;
+}
+
+.amount-unit {
+  align-self: center;
+  min-width: 2.2em;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.stock-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .stock-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.row-low th,
+.row-low td {
+  background: #fff7f8;
+}
+
+.badge.low {
+  background: var(--berry);
+  color: #fff;
+}
+
+.delta-in {
+  color: var(--ok);
+}
+
+.delta-out {
+  color: var(--berry-dark);
+}
+
+.short-note,
+.order-card .short-note {
+  color: #7d1a2a;
+  font-weight: 700;
+}
+
+.order-card .stock-warning {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--berry);
+  border-radius: 4px;
+  background: var(--danger-soft);
+  color: #7d1a2a;
+  font-size: 13px;
+}
+
+.alert-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.alert-form input {
+  width: 92px;
+  min-height: 38px;
+  padding: 6px 8px;
+}
+
+.alert-form select {
+  min-height: 38px;
+  padding: 6px 8px;
+}
+
+.recipe-lines {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipe-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.recipe-line .amount-input input {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .recipe-line {
+    grid-template-columns: 1fr 150px;
+  }
+  .recipe-line .link-button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

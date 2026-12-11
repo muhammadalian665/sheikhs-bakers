@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { CartService } from '../cart/cart.service.js';
+import { InventoryService } from '../inventory/inventory.service.js';
 import { emailTemplates, NotificationsService } from '../notifications/notifications.service.js';
 import { AppError } from '../common/http-exception.filter.js';
 import type { AuthUser } from '../common/auth-user.js';
@@ -16,6 +17,7 @@ import {
   Fulfilment,
   OrderStatus,
   PaymentStatus,
+  StockReason,
   UserRole,
 } from '../generated/prisma/enums.js';
 import {
@@ -67,6 +69,7 @@ export class OrdersService {
     private readonly audit: AuditService,
     private readonly cart: CartService,
     private readonly notifications: NotificationsService,
+    private readonly inventory: InventoryService,
   ) {}
 
   /** The customer's email address, read inside the transaction. */
@@ -91,6 +94,7 @@ export class OrdersService {
         (tx) => this.placeOrder(tx, user, data, idempotencyKey, ip),
         TX_OPTIONS,
       );
+      this.inventory.stockChanged();
       return { replayed: false, order };
     } catch (error) {
       // Two identical requests at the same moment: the loser reads the winner.
@@ -307,6 +311,19 @@ export class OrdersService {
 
     await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
 
+    // Stock history (SRS §11): one SALE movement per stock-counted line
+    for (const item of items) {
+      if (item.isMadeToOrder) continue;
+      await this.inventory.recordProduct(tx, {
+        branchId: branch.id,
+        variantId: item.variantId,
+        delta: -item.qty,
+        reason: StockReason.SALE,
+        refOrderId: order.id,
+        byUserId: user.sub,
+      });
+    }
+
     // CU-13 / SY-01: confirmation email, sent by the outbox worker
     await this.notifications.enqueue(tx, { ...emailTemplates.orderPlaced(order), to: customer.email });
 
@@ -359,7 +376,7 @@ export class OrdersService {
   }
 
   /** ST-01: the branch board. Staff always get their own branch only. */
-  findForBranch(user: AuthUser, query: StaffOrdersQueryDto) {
+  async findForBranch(user: AuthUser, query: StaffOrdersQueryDto) {
     const branchId = scopeBranch(user, query.branchId);
 
     let where: Prisma.OrderWhereInput;
@@ -377,7 +394,7 @@ export class OrdersService {
       };
     }
 
-    return this.prisma.order.findMany({
+    const orders = await this.prisma.order.findMany({
       where: { ...where, branchId, status: query.status },
       orderBy: [{ scheduledFor: { sort: 'asc', nulls: 'first' } }, { createdAt: 'asc' }],
       take: 300,
@@ -388,6 +405,9 @@ export class OrdersService {
         },
       },
     });
+    // ST-06: ingredients that ran short when each order started preparing
+    const shortages = await this.inventory.shortagesFor(branchId ?? undefined, orders.map((o) => o.id));
+    return orders.map((o) => ({ ...o, stockShortages: shortages.get(o.id) ?? [] }));
   }
 
   // ───────────────────────── Status changes (ST-02) ─────────────────────────
@@ -432,6 +452,13 @@ export class OrdersService {
           note: data.note,
         },
       });
+
+      // SRS §12.2: ingredients are used when baking starts
+      const inventoryWarnings =
+        data.status === OrderStatus.PREPARING
+          ? await this.inventory.deductForOrder(tx, order, user.sub)
+          : [];
+
       if (completed) {
         const to = await this.customerEmail(tx, order.userId);
         if (to) await this.notifications.enqueue(tx, { ...emailTemplates.orderCompleted(order), to });
@@ -449,7 +476,9 @@ export class OrdersService {
         tx,
       );
 
-      return tx.order.findUniqueOrThrow({ where: { id }, include: ORDER_DETAIL });
+      const updated = await tx.order.findUniqueOrThrow({ where: { id }, include: ORDER_DETAIL });
+      // Ingredients that ran out while preparing, so staff can act on it
+      return { ...updated, inventoryWarnings };
     });
   }
 
@@ -491,6 +520,14 @@ export class OrdersService {
           await tx.branchProduct.updateMany({
             where: { branchId: order.branchId, variantId: item.variantId },
             data: { stockQty: { increment: item.qty } },
+          });
+          await this.inventory.recordProduct(tx, {
+            branchId: order.branchId,
+            variantId: item.variantId,
+            delta: item.qty,
+            reason: StockReason.CANCEL_RETURN,
+            refOrderId: id,
+            byUserId: user.sub,
           });
         }
       }

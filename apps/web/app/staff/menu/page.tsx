@@ -7,7 +7,7 @@ import { getBranches } from "@/lib/data";
 import { formatPaisa, isAdmin } from "@/lib/format";
 import { authedApi, requireSession, STAFF_ROLES } from "@/lib/session";
 import type { BranchStockRow } from "@/lib/types";
-import { BranchItemControls } from "../StaffControls";
+import { BranchItemControls, ProductAlertForm } from "../StaffControls";
 
 export const metadata: Metadata = { title: "Availability" };
 
@@ -81,7 +81,26 @@ async function StockList({ searchParams }: { searchParams: SearchParams }) {
                     </span>
                   </td>
                   <td>{formatPaisa(row.priceOverridePaisa ?? row.basePricePaisa)}</td>
-                  <td>{row.isMadeToOrder ? "—" : row.stockQty}</td>
+                  <td>
+                    {row.isMadeToOrder ? (
+                      "—"
+                    ) : (
+                      <>
+                        <span className={row.lowThreshold > 0 && row.stockQty <= row.lowThreshold ? "short-note" : ""}>
+                          {row.stockQty}
+                        </span>
+                        {row.lowThreshold > 0 && row.stockQty <= row.lowThreshold && <span className="badge inline low">Low</span>}
+                        {admin && branchId ? (
+                          <ProductAlertForm
+                            variantId={row.variantId}
+                            branchId={branchId}
+                            current={row.lowThreshold}
+                            itemName={`${row.productName} (${row.label})`}
+                          />
+                        ) : null}
+                      </>
+                    )}
+                  </td>
                   <td>
                     <BranchItemControls
                       variantId={row.variantId}

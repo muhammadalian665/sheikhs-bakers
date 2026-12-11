@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { setProductAlertAction } from "@/app/actions/inventory";
 import { advanceOrderAction, staffCancelAction, updateBranchItemAction } from "@/app/actions/staff";
 import { initialFormState } from "@/app/actions/state";
 import { FormMessage, SubmitButton } from "@/components/forms";
@@ -108,5 +109,37 @@ export function BranchItemControls({
         </form>
       )}
     </div>
+  );
+}
+
+/** SY-02 (admins only): email the owner when this ready item's stock falls to this level. */
+export function ProductAlertForm({
+  variantId,
+  branchId,
+  current,
+  itemName,
+}: {
+  variantId: number;
+  branchId: number;
+  current: number;
+  itemName: string;
+}) {
+  const [state, formAction] = useActionState(setProductAlertAction, initialFormState);
+  const id = `alert-${variantId}`;
+  return (
+    <form action={formAction} className="stack" key={current}>
+      <input type="hidden" name="variantId" value={variantId} />
+      <input type="hidden" name="branchId" value={branchId} />
+      <div className="alert-form">
+        <label htmlFor={id} className="small muted">
+          Email me at
+        </label>
+        <input id={id} name="lowThreshold" type="number" min={0} max={10000} step={1} defaultValue={current} aria-label={`Low-stock email level for ${itemName}`} />
+        <SubmitButton className="button small secondary" pendingText="…">
+          Save
+        </SubmitButton>
+      </div>
+      {state.error && <FormMessage state={state} />}
+    </form>
   );
 }

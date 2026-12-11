@@ -170,6 +170,7 @@ export interface BranchStockRow {
   basePricePaisa: number;
   priceOverridePaisa: number | null;
   stockQty: number;
+  lowThreshold: number;
   isAvailable: boolean;
 }
 
@@ -234,4 +235,49 @@ export interface StaffMember {
   isActive: boolean;
   createdAt: string;
   branch: { id: number; name: string } | null;
+}
+
+// ───────── Inventory (AD-05, ST-06) ─────────
+
+export type IngredientUnit = "G" | "ML" | "PCS";
+
+export interface Ingredient {
+  id: number;
+  name: string;
+  unit: IngredientUnit;
+  isActive: boolean;
+  stock: { branchId: number; qty: number; lowThreshold: number }[];
+}
+
+/** One ingredient at one branch. */
+export interface IngredientStock {
+  ingredientId: number;
+  name: string;
+  unit: IngredientUnit;
+  qty: number;
+  lowThreshold: number;
+  low: boolean;
+}
+
+export type StockReason = "SALE" | "CANCEL_RETURN" | "RESTOCK" | "USAGE" | "WASTE" | "ADJUST";
+
+export interface StockMove {
+  id: number;
+  at: string;
+  itemType: "PRODUCT" | "INGREDIENT";
+  item: string;
+  unit: IngredientUnit;
+  delta: number;
+  balanceAfter: number;
+  reason: StockReason;
+  refOrderId: number | null;
+  by: string | null;
+  note: string | null;
+}
+
+export interface Recipe {
+  id: number;
+  label: string;
+  product: { name: string };
+  recipe: { ingredientId: number; qtyPerUnit: number; ingredient: { id: number; name: string; unit: IngredientUnit } }[];
 }

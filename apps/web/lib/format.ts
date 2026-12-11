@@ -1,4 +1,4 @@
-import type { OrderStatus, Role } from "./types";
+import type { IngredientUnit, OrderStatus, Role, StockReason } from "./types";
 
 /** BR-10: amounts are integer paisa. */
 export function formatPaisa(paisa: number): string {
@@ -134,3 +134,26 @@ export function canOptimizeImage(url: string): boolean {
     return false;
   }
 }
+
+/** Short unit names for ingredient amounts (stored as g, ml or pieces). */
+export const UNIT_LABEL: Record<IngredientUnit, string> = { G: "g", ML: "ml", PCS: "pcs" };
+
+/** "2.5 kg", "750 g", "12 pcs": big weights and volumes read better in kg and litres. */
+export function formatQty(qty: number, unit: IngredientUnit): string {
+  const sign = qty < 0 ? "−" : "";
+  const n = Math.abs(qty);
+  if (unit !== "PCS" && n >= 1000) {
+    const big = (n / 1000).toLocaleString("en-PK", { maximumFractionDigits: 2 });
+    return `${sign}${big} ${unit === "G" ? "kg" : "L"}`;
+  }
+  return `${sign}${n.toLocaleString("en-PK")} ${UNIT_LABEL[unit]}`;
+}
+
+export const STOCK_REASON_LABEL: Record<StockReason, string> = {
+  SALE: "Sold",
+  CANCEL_RETURN: "Cancelled order returned",
+  RESTOCK: "Received",
+  USAGE: "Used",
+  WASTE: "Wasted",
+  ADJUST: "Counted",
+};

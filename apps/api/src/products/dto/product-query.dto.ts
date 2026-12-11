@@ -56,4 +56,10 @@ export class UpdateBranchProductDto {
   @IsInt()
   @Min(100)
   priceOverridePaisa?: number | null;
+
+  /** Admin only: email the owner when stock falls to this level (SY-02). */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  lowThreshold?: number;
 }

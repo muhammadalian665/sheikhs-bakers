@@ -32,7 +32,11 @@ export default function StaffBoardPage({ searchParams }: { searchParams: SearchP
   );
 }
 
-type BoardOrder = Order & { items: { nameSnapshot: string; variantLabel: string; qty: number; isMadeToOrder: boolean }[] };
+type BoardOrder = Order & {
+  items: { nameSnapshot: string; variantLabel: string; qty: number; isMadeToOrder: boolean }[];
+  /** ST-06: ingredients that ran short when the order started preparing. */
+  stockShortages: string[];
+};
 
 async function Board({ searchParams }: { searchParams: SearchParams }) {
   const session = await requireSession("/staff", STAFF_ROLES);
@@ -120,6 +124,15 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
                       </p>
                     )}
                     {order.notes && <p className="small note">Note: {order.notes}</p>}
+                    {!done && order.stockShortages.length > 0 && (
+                      <p className="stock-warning" role="status">
+                        <strong>Not enough in stock:</strong> {order.stockShortages.join("; ")}. Check the shelf and{" "}
+                        <Link href={`/staff/stock${admin && branchId ? `?branchId=${branchId}` : ""}`} className="text-link">
+                          record a count
+                        </Link>
+                        .
+                      </p>
+                    )}
                     <p className="small">
                       <strong>{formatPaisa(order.totalPaisa)}</strong> cash
                     </p>

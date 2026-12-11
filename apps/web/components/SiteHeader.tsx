@@ -120,6 +120,7 @@ async function AccountNav() {
         { href: "/admin", label: "Dashboard" },
         { href: "/staff", label: "Orders" },
         { href: "/admin/menu", label: "Menu" },
+        { href: "/admin/inventory", label: "Inventory" },
         { href: "/admin/branches", label: "Branches" },
         { href: "/admin/staff", label: "Staff" },
         { href: "/admin/reports", label: "Reports" },
@@ -128,6 +129,7 @@ async function AccountNav() {
     : [
         { href: "/staff", label: "Order board" },
         { href: "/staff/menu", label: "Availability" },
+        { href: "/staff/stock", label: "Stock" },
         // SRS §3: managers also get their branch report
         ...(role === "BRANCH_MANAGER" ? [{ href: "/staff/reports", label: "Branch report" }] : []),
       ];

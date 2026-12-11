@@ -176,4 +176,9 @@ export class NotificationsService {
   enqueue(db: Db, email: OutgoingEmail) {
     return db.notification.create({ data: email });
   }
+
+  /** Same as `enqueue`, for several emails in one statement. */
+  enqueueMany(db: Db, emails: OutgoingEmail[]) {
+    return emails.length === 0 ? Promise.resolve({ count: 0 }) : db.notification.createMany({ data: emails });
+  }
 }

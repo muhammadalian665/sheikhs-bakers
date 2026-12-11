@@ -62,6 +62,8 @@ model Branch {
   branchProducts BranchProduct[]
   carts          Cart[]
   orders         Order[]
+  ingredientStock BranchIngredientStock[]
+  stockMovements  StockMovement[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -153,6 +155,7 @@ model ProductVariant {
   branchProducts BranchProduct[]
   cartItems      CartItem[]
   orderItems     OrderItem[]
+  recipe         Recipe[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -167,6 +170,9 @@ model BranchProduct {
   priceOverridePaisa Int?
   stockQty           Int     @default(0)
   isAvailable        Boolean @default(true)
+  /// SY-02: the owner is emailed when stock falls to this level
+  lowThreshold       Int       @default(3)
+  lastAlertAt        DateTime?
 
   branch  Branch         @relation(fields: [branchId], references: [id])
   variant ProductVariant @relation(fields: [variantId], references: [id])
@@ -348,4 +354,89 @@ model PasswordResetToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ───────────────────────────── Inventory (AD-05, ST-06, SY-02) ─────────────────────────────
+
+/// Quantities are whole numbers in the base unit (grams, millilitres,
+/// pieces), like money in paisa: no rounding errors.
+enum IngredientUnit {
+  G
+  ML
+  PCS
+}
+
+enum StockItemType {
+  PRODUCT
+  INGREDIENT
+}
+
+enum StockReason {
+  SALE
+  CANCEL_RETURN
+  RESTOCK
+  USAGE
+  WASTE
+  ADJUST
+}
+
+model Ingredient {
+  id       Int            @id @default(autoincrement())
+  name     String         @unique
+  unit     IngredientUnit
+  isActive Boolean        @default(true)
+
+  stock   BranchIngredientStock[]
+  recipes Recipe[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BranchIngredientStock {
+  branchId     Int
+  ingredientId Int
+  qty          Int       @default(0)
+  lowThreshold Int       @default(0)
+  lastAlertAt  DateTime?
+
+  branch     Branch     @relation(fields: [branchId], references: [id])
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+
+  updatedAt DateTime @updatedAt
+
+  @@id([branchId, ingredientId])
+}
+
+/// Bill of materials: what one unit of a product size uses.
+model Recipe {
+  id           Int @id @default(autoincrement())
+  variantId    Int
+  ingredientId Int
+  qtyPerUnit   Int
+
+  variant    ProductVariant @relation(fields: [variantId], references: [id])
+  ingredient Ingredient     @relation(fields: [ingredientId], references: [id])
+
+  @@unique([variantId, ingredientId])
+}
+
+/// Full stock history for products and ingredients (SRS §11).
+model StockMovement {
+  id           Int           @id @default(autoincrement())
+  branchId     Int
+  itemType     StockItemType
+  variantId    Int?
+  ingredientId Int?
+  delta        Int
+  balanceAfter Int
+  reason       StockReason
+  refOrderId   Int?
+  byUserId     Int?
+  note         String?
+  at           DateTime      @default(now())
+
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@index([branchId, at(sort: Desc)])
 }

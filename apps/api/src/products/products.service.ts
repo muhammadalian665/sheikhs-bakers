@@ -8,6 +8,9 @@ import { UpdateProductDto, UpdateVariantDto } from './dto/update-product.dto.js'
 import { ProductQueryDto, UpdateBranchProductDto } from './dto/product-query.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { InventoryService } from '../inventory/inventory.service.js';
+import { LowStockService } from '../inventory/low-stock.service.js';
+import { StockReason } from '../generated/prisma/enums.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { isAdmin, scopeBranch } from '../common/branch-scope.js';
 import { slugify } from '../common/slug.js';
@@ -33,6 +36,8 @@ export class ProductsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly inventory: InventoryService,
+    private readonly lowStock: LowStockService,
   ) {}
 
   // ───────────── Public catalogue ─────────────
@@ -366,6 +371,7 @@ export class ProductsService {
         basePricePaisa: row.variant.pricePaisa,
         priceOverridePaisa: row.priceOverridePaisa,
         stockQty: row.stockQty,
+        lowThreshold: row.lowThreshold,
         isAvailable: row.isAvailable,
       }))
       .sort(
@@ -386,6 +392,9 @@ export class ProductsService {
       // BR-07: staff cannot change prices
       throw new ForbiddenException('Only an admin can change prices');
     }
+    if (data.lowThreshold !== undefined && !isAdmin(user)) {
+      throw new ForbiddenException('Only an admin can change low-stock levels');
+    }
 
     const branchId = scopeBranch(user, requestedBranchId);
     if (!branchId) throw new NotFoundException('Choose a branch');
@@ -396,6 +405,17 @@ export class ProductsService {
 
     return this.prisma.$transaction(async (tx) => {
       const after = await tx.branchProduct.update({ where: key, data });
+      // Stock history (SRS §11): a staff count is an adjustment
+      if (data.stockQty !== undefined && data.stockQty !== before.stockQty) {
+        await this.inventory.recordProduct(tx, {
+          branchId,
+          variantId,
+          delta: data.stockQty - before.stockQty,
+          reason: StockReason.ADJUST,
+          byUserId: user.sub,
+          note: 'Stock count',
+        });
+      }
       await this.audit.log(
         {
           actor: user,
@@ -407,6 +427,9 @@ export class ProductsService {
         },
         tx,
       );
+      return after;
+    }).then((after) => {
+      this.lowStock.checkSoon();
       return after;
     });
   }
