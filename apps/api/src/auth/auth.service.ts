@@ -13,7 +13,12 @@ import { isUniqueViolation } from '../common/prisma-errors.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
-import { NotificationsService, passwordResetEmail } from '../notifications/notifications.service.js';
+import {
+  NotificationsService,
+  passwordResetEmail,
+  type OutgoingEmail,
+} from '../notifications/notifications.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { env } from '../config/env.js';
 
 /** How long a password reset link works (CU-04). */
@@ -150,6 +155,33 @@ export class AuthService {
   }
 
   /**
+   * Creates a single-use link to set a password and queues the email in the
+   * same transaction. Older unused links stop working. Used for "forgot
+   * password", staff invitations and admin-triggered resets (AD-03).
+   */
+  async issuePasswordLink(
+    tx: Prisma.TransactionClient,
+    user: { id: number; email: string },
+    minutes: number,
+    email: (link: string) => Omit<OutgoingEmail, 'to'>,
+  ) {
+    const token = randomBytes(32).toString('base64url');
+    await tx.passwordResetToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    await tx.passwordResetToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: hashToken(token),
+        expiresAt: new Date(Date.now() + minutes * 60_000),
+      },
+    });
+    const link = `${env().PUBLIC_WEB_URL}/reset-password?token=${token}`;
+    await this.notifications.enqueue(tx, { ...email(link), to: user.email });
+  }
+
+  /**
    * CU-04: emails a single-use reset link. Always succeeds with the same
    * message, so the page can't be used to find out who has an account.
    */
@@ -157,25 +189,10 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
 
     if (user?.isActive) {
-      const token = randomBytes(32).toString('base64url');
       await this.prisma.$transaction(async (tx) => {
-        // Only the newest link works
-        await tx.passwordResetToken.updateMany({
-          where: { userId: user.id, usedAt: null },
-          data: { usedAt: new Date() },
-        });
-        await tx.passwordResetToken.create({
-          data: {
-            userId: user.id,
-            tokenHash: hashToken(token),
-            expiresAt: new Date(Date.now() + RESET_LINK_MINUTES * 60_000),
-          },
-        });
-        const link = `${env().PUBLIC_WEB_URL}/reset-password?token=${token}`;
-        await this.notifications.enqueue(tx, {
-          ...passwordResetEmail(user.name, link, RESET_LINK_MINUTES),
-          to: user.email,
-        });
+        await this.issuePasswordLink(tx, user, RESET_LINK_MINUTES, (link) =>
+          passwordResetEmail(user.name, link, RESET_LINK_MINUTES),
+        );
         await this.audit.log(
           { actor: { sub: user.id, role: user.role }, action: 'PASSWORD_RESET_REQUESTED', entity: 'User', entityId: user.id, ip },
           tx,

@@ -20,6 +20,6 @@ import { env } from '../config/env.js';
   ],
   providers: [AuthService],
   controllers: [AuthController],
-  exports: [JwtModule],
+  exports: [JwtModule, AuthService],
 })
 export class AuthModule {}

@@ -224,3 +224,14 @@ export interface AuditEntry {
   ip: string | null;
   at: string;
 }
+
+export interface StaffMember {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: Role;
+  isActive: boolean;
+  createdAt: string;
+  branch: { id: number; name: string } | null;
+}

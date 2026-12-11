@@ -121,6 +121,7 @@ async function AccountNav() {
         { href: "/staff", label: "Orders" },
         { href: "/admin/menu", label: "Menu" },
         { href: "/admin/branches", label: "Branches" },
+        { href: "/admin/staff", label: "Staff" },
         { href: "/admin/audit", label: "Audit log" },
       ]
     : [

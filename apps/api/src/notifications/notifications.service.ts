@@ -147,6 +147,26 @@ export function passwordResetEmail(name: string, link: string, minutes: number):
   };
 }
 
+/** AD-03: a new staff account; the person sets their own password. */
+export function staffInviteEmail(name: string, role: string, branch: string | null, link: string, hours: number): Omit<OutgoingEmail, 'to'> {
+  return {
+    type: 'STAFF_INVITE',
+    subject: "Your Sheikh's Bakers staff account",
+    body: [
+      `Hi ${name},`,
+      '',
+      `An account has been created for you as ${role}${branch ? ` at ${branch}` : ''}.`,
+      'Use this link to choose your password and sign in:',
+      '',
+      link,
+      '',
+      `The link works once and expires in ${hours} hours. If it expires, ask the owner to send a new one.`,
+      '',
+      "Sheikh's Bakers",
+    ].join('\n'),
+  };
+}
+
 /**
  * Outbox (SRS §17). Call `enqueue` with the transaction client so the email
  * is stored only if the change it announces is committed.

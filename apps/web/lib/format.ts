@@ -64,6 +64,18 @@ export function nextStatus(
 
 export const FINAL_STATUSES: OrderStatus[] = ["DELIVERED", "COLLECTED", "CANCELLED"];
 
+const ROLE_LABEL: Record<Role, string> = {
+  CUSTOMER: "Customer",
+  BRANCH_STAFF: "Branch staff",
+  BRANCH_MANAGER: "Branch manager",
+  ADMIN: "Admin (owner)",
+  SUPER_DEV: "Developer",
+};
+
+export function roleLabel(role: Role): string {
+  return ROLE_LABEL[role] ?? role;
+}
+
 export function isStaff(role: Role): boolean {
   return role !== "CUSTOMER";
 }

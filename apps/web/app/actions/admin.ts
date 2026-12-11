@@ -182,3 +182,56 @@ export async function toggleZoneAction(formData: FormData) {
   ).catch(() => null);
   refresh();
 }
+
+/** AD-03: invite a staff member; they set their own password from the email. */
+export async function createStaffAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireSession("/admin/staff", ADMIN_ROLES);
+  const values = {
+    name: text(formData, "name"),
+    email: text(formData, "email"),
+    phone: text(formData, "phone"),
+    role: text(formData, "role"),
+    branchId: text(formData, "branchId"),
+  };
+  const body: Record<string, unknown> = { name: values.name, email: values.email, role: values.role };
+  if (values.phone) body.phone = values.phone;
+  if (values.role !== "ADMIN") body.branchId = Number(values.branchId);
+
+  try {
+    await authedApi(session, "/admin/users", { method: "POST", body }, "/admin/staff");
+  } catch (error) {
+    return { error: errorMessage(error), values };
+  }
+  refresh();
+  return { success: `Invitation sent to ${values.email}. They choose their own password from the email.` };
+}
+
+/** AD-03: change role/branch, or deactivate and reactivate. */
+export async function updateStaffAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireSession("/admin/staff", ADMIN_ROLES);
+  const id = Number(formData.get("userId"));
+  const body: Record<string, unknown> = {};
+  if (formData.has("role")) body.role = text(formData, "role");
+  if (formData.has("branchId") && text(formData, "branchId")) body.branchId = Number(text(formData, "branchId"));
+  if (formData.has("isActive")) body.isActive = formData.get("isActive") === "true";
+
+  try {
+    await authedApi(session, `/admin/users/${id}`, { method: "PATCH", body }, "/admin/staff");
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+  refresh();
+  return { success: "Saved" };
+}
+
+/** AD-03: email a staff member a link to set a new password. */
+export async function sendStaffResetAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireSession("/admin/staff", ADMIN_ROLES);
+  const id = Number(formData.get("userId"));
+  try {
+    const res = await authedApi<{ message: string }>(session, `/admin/users/${id}/reset-password`, { method: "POST" }, "/admin/staff");
+    return { success: res.message };
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+}
