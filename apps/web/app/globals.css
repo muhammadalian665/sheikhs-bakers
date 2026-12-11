@@ -2451,3 +2451,39 @@ input[type="checkbox"] {
 .size-name-input {
   width: 140px;
 }
+
+/* ───────── New-order alert (ST-04) ───────── */
+
+.order-alert-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.new-order-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--butter);
+  color: var(--ink);
+  font-size: 15px;
+  animation: order-pulse 1.2s ease-in-out 3;
+}
+
+@keyframes order-pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgba(243, 207, 98, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-order-banner {
+    animation: none;
+  }
+}

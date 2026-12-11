@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { NewOrderAlert } from "@/components/NewOrderAlert";
 import { ErrorBlock, LoadingBlock, PageHeading } from "@/components/PageShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { attempt } from "@/lib/api";
@@ -59,11 +60,15 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <AutoRefresh seconds={10} />
+      <AutoRefresh seconds={10} background />
       <PageHeading eyebrow="Live orders" title={`${branchName} order board`}>
         <p className="muted small">
           Updates automatically every 10 seconds · last checked {formatTime(updatedAt)}
         </p>
+        <NewOrderAlert
+          branchKey={String(branchId)}
+          placed={orders.filter((o) => o.status === "PLACED").map((o) => ({ id: o.id, orderNo: o.orderNo }))}
+        />
         {admin && (
           <nav className="category-list" aria-label="Branch">
             {branches.map((b) => (
