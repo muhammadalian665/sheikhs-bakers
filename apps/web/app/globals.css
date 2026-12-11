@@ -2271,3 +2271,49 @@ input[type="checkbox"] {
 .panel .bar-list {
   margin-top: 12px;
 }
+
+/* ───────── Printable report (AD-06: saved as PDF from the print window) ───────── */
+
+@media print {
+  .site-strip,
+  .site-header,
+  .footer,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    font-size: 12pt;
+  }
+
+  .featured {
+    padding: 0;
+  }
+
+  .container {
+    max-width: none;
+    padding: 0;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border: 0;
+  }
+
+  .data-table th {
+    background: #fff;
+  }
+
+  .data-table tr {
+    break-inside: avoid;
+  }
+
+  .stat,
+  .stat.lead {
+    border: 1px solid #ccc;
+    background: #fff;
+    color: #000;
+  }
+}
