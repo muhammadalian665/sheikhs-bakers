@@ -7,7 +7,7 @@ import { ErrorBlock, LoadingBlock, PageHeading } from "@/components/PageShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { attempt } from "@/lib/api";
 import { getBranches } from "@/lib/data";
-import { formatDateTime, formatPaisa, formatTime, isAdmin, nextStatus } from "@/lib/format";
+import { formatDateTime, formatPaisa, formatTime, isAdmin, nextStatus, SOURCE_LABEL } from "@/lib/format";
 import { authedApi, requireSession, STAFF_ROLES } from "@/lib/session";
 import type { Order, OrderStatus } from "@/lib/types";
 import { AdvanceButton, StaffCancel } from "./StaffControls";
@@ -65,6 +65,11 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
         <p className="muted small">
           Updates automatically every 10 seconds · last checked {formatTime(updatedAt)}
         </p>
+        <p>
+          <Link href={`/staff/orders/new${admin && branchId ? `?branchId=${branchId}` : ""}`} className="button">
+            New phone or walk-in order
+          </Link>
+        </p>
         <NewOrderAlert
           branchKey={String(branchId)}
           placed={orders.filter((o) => o.status === "PLACED").map((o) => ({ id: o.id, orderNo: o.orderNo }))}
@@ -100,6 +105,7 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
                       </Link>
                       <StatusBadge status={order.status} />
                     </header>
+                    {order.source !== "WEB" && <span className="source-tag">{SOURCE_LABEL[order.source]}</span>}
                     <p className="small">
                       <strong>{order.fulfilment === "DELIVERY" ? "Delivery" : "Pickup"}</strong> ·{" "}
                       {order.scheduledFor ? `for ${formatDateTime(order.scheduledFor)}` : "ASAP"} · placed{" "}

@@ -11,6 +11,7 @@ import {
   formatPaisa,
   formatTime,
   STATUS_LABEL,
+  SOURCE_LABEL,
   STATUS_STEPS,
 } from "@/lib/format";
 import { authedApi, requireSession } from "@/lib/session";
@@ -18,7 +19,7 @@ import type { Order } from "@/lib/types";
 import { CancelOrderButton, ReorderButton } from "./OrderActions";
 
 type Params = Promise<{ id: string }>;
-type SearchParams = Promise<{ placed?: string }>;
+type SearchParams = Promise<{ placed?: string; entered?: string }>;
 
 export default function OrderPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   return (
@@ -35,7 +36,7 @@ export default function OrderPage({ params, searchParams }: { params: Params; se
 
 async function OrderDetails({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { id } = await params;
-  const { placed } = await searchParams;
+  const { placed, entered } = await searchParams;
   if (!/^\d+$/.test(id)) notFound();
 
   const session = await requireSession(`/orders/${id}`);
@@ -56,6 +57,14 @@ async function OrderDetails({ params, searchParams }: { params: Params; searchPa
     <div className="order-detail">
       {!isFinal && <AutoRefresh seconds={15} />}
 
+      {entered && (
+        <p className="notice success" role="status">
+          Order entered for {order.customerName}. It is on the {order.branch.name} order board.{" "}
+          <Link href="/staff/orders/new" className="text-link">
+            Take another order
+          </Link>
+        </p>
+      )}
       {placed && (
         <p className="notice success" role="status">
           Thank you! Your order has been placed. {order.branch.name} has received it.
@@ -67,6 +76,7 @@ async function OrderDetails({ params, searchParams }: { params: Params; searchPa
           <span className="kicker">{order.fulfilment === "DELIVERY" ? "Delivery order" : "Pickup order"}</span>
           <h1 className="product-title">{order.orderNo}</h1>
           <p className="muted">
+            {order.source && order.source !== "WEB" ? `${SOURCE_LABEL[order.source]} order · ` : ""}
             Placed {formatDateTime(order.createdAt)} at {order.branch.name}
             {order.branch.phone && (
               <>

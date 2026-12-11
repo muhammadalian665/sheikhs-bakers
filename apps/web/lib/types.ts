@@ -123,10 +123,14 @@ export interface StatusChange {
   changedAt: string;
 }
 
+export type OrderSource = "WEB" | "PHONE" | "WHATSAPP" | "WALK_IN";
+
 export interface Order {
   id: number;
   orderNo: string;
   branchId: number;
+  /** ST-05: online, or entered by staff. */
+  source: OrderSource;
   status: OrderStatus;
   fulfilment: Fulfilment;
   paymentMethod: "COD";

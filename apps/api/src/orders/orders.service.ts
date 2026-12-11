@@ -15,6 +15,7 @@ import { isUniqueViolation } from '../common/prisma-errors.js';
 import { Prisma } from '../generated/prisma/client.js';
 import {
   Fulfilment,
+  OrderSource,
   OrderStatus,
   PaymentStatus,
   StockReason,
@@ -24,6 +25,7 @@ import {
   CancelOrderDto,
   CheckoutDto,
   ReportQueryDto,
+  StaffOrderDto,
   StaffOrdersQueryDto,
   UpdateStatusDto,
 } from './dto/order.dto.js';
@@ -58,6 +60,30 @@ const ORDER_SUMMARY = {
   branch: { select: { id: true, name: true } },
   _count: { select: { items: true } },
 } satisfies Prisma.OrderSelect;
+
+interface DeliveryAddress {
+  label: string;
+  line1: string;
+  area: string;
+  city: string;
+  lat: number | null;
+  lng: number | null;
+}
+
+/** What `createOrder` needs, whether the customer or staff place the order. */
+interface NewOrder {
+  branchId: number;
+  lines: { variantId: number; quantity: number }[];
+  fulfilment: Fulfilment;
+  scheduledFor?: string;
+  notes?: string;
+  address: DeliveryAddress | null;
+  customer: { userId: number | null; name: string; phone: string | null; email: string | null };
+  source: OrderSource;
+  actor: AuthUser;
+  idempotencyKey: string;
+  ip?: string;
+}
 
 /** Generous limits so 50 parallel checkouts queue rather than time out. */
 const TX_OPTIONS = { maxWait: 20_000, timeout: 20_000 };
@@ -113,12 +139,14 @@ export class OrdersService {
     order: Prisma.OrderGetPayload<{ include: typeof ORDER_DETAIL }>,
     user: AuthUser,
   ) {
-    if (order.userId !== user.sub) {
+    // Whoever placed it (customer or staff) made the first status entry
+    if (order.statusHistory[0]?.changedById !== user.sub) {
       throw new AppError(409, 'IDEMPOTENCY_KEY_REUSED', 'This request key has already been used.');
     }
     return { replayed: true, order };
   }
 
+  /** CU-07: the customer's cart becomes an order. */
   private async placeOrder(
     tx: Prisma.TransactionClient,
     user: AuthUser,
@@ -126,45 +154,80 @@ export class OrdersService {
     idempotencyKey: string,
     ip?: string,
   ) {
-    const now = new Date();
-
     const customer = await tx.user.findUniqueOrThrow({
       where: { id: user.sub },
       select: { name: true, phone: true, email: true },
     });
 
-    const cart = await tx.cart.findUnique({
-      where: { userId: user.sub },
-      include: {
-        branch: true,
-        items: {
-          include: { variant: { include: { product: { include: { category: true } } } } },
-        },
-      },
-    });
-
+    const cart = await tx.cart.findUnique({ where: { userId: user.sub }, include: { items: true } });
     if (!cart || cart.items.length === 0) {
       throw new AppError(422, 'CART_EMPTY', 'Your cart is empty.');
     }
-    if (!cart.branch || !cart.branch.isActive) {
+    if (!cart.branchId) {
       throw new AppError(422, 'BRANCH_REQUIRED', 'Please choose a branch before checking out.');
     }
-    const branch = cart.branch;
 
-    // Sorted by variant id so parallel checkouts lock rows in the same order
-    // and can't deadlock (SRS §12.2).
-    const lines = [...cart.items].sort((a, b) => a.variantId - b.variantId);
+    let address: DeliveryAddress | null = null;
+    if (data.fulfilment === Fulfilment.DELIVERY) {
+      const saved = await tx.address.findFirst({ where: { id: data.addressId, userId: user.sub } });
+      if (!saved) throw new NotFoundException('Address not found.');
+      address = { label: saved.label, line1: saved.line1, area: saved.area, city: saved.city, lat: saved.lat, lng: saved.lng };
+    }
 
-    const branchRows = await tx.branchProduct.findMany({
-      where: { branchId: branch.id, variantId: { in: lines.map((l) => l.variantId) } },
+    const order = await this.createOrder(tx, {
+      branchId: cart.branchId,
+      lines: cart.items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+      fulfilment: data.fulfilment,
+      scheduledFor: data.scheduledFor,
+      notes: data.notes,
+      address,
+      customer: { userId: user.sub, name: customer.name, phone: customer.phone, email: customer.email },
+      source: OrderSource.WEB,
+      actor: user,
+      idempotencyKey,
+      ip,
     });
-    const rowFor = (variantId: number) => branchRows.find((r) => r.variantId === variantId);
+    await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+    return order;
+  }
+
+  /**
+   * Everything an order must pass, whoever places it: menu and branch
+   * checks, branch prices (BR-04/BR-07), timing and opening hours, delivery
+   * area and minimum (BR-09), the cash limit, atomic stock (BR-02), stock
+   * history, confirmation email and audit.
+   */
+  private async createOrder(tx: Prisma.TransactionClient, input: NewOrder) {
+    const now = new Date();
+    const branch = await tx.branch.findUnique({ where: { id: input.branchId } });
+    if (!branch || !branch.isActive) {
+      throw new AppError(422, 'BRANCH_REQUIRED', 'Please choose a branch before checking out.');
+    }
+
+    // Same item twice counts once; sorted by variant id so parallel orders
+    // lock rows in the same order and can't deadlock (SRS §12.2).
+    const merged = new Map<number, number>();
+    for (const line of input.lines) merged.set(line.variantId, (merged.get(line.variantId) ?? 0) + line.quantity);
+    const lines = [...merged.entries()].map(([variantId, quantity]) => ({ variantId, quantity })).sort((a, b) => a.variantId - b.variantId);
+
+    const [variants, branchRows] = await Promise.all([
+      tx.productVariant.findMany({
+        where: { id: { in: lines.map((l) => l.variantId) } },
+        include: { product: { include: { category: true } } },
+      }),
+      tx.branchProduct.findMany({
+        where: { branchId: branch.id, variantId: { in: lines.map((l) => l.variantId) } },
+      }),
+    ]);
 
     // Menu checks and price snapshot (BR-04)
     const items = lines.map((line) => {
-      const { variant } = line;
+      const variant = variants.find((v) => v.id === line.variantId);
+      const row = branchRows.find((r) => r.variantId === line.variantId);
+      if (!variant) {
+        throw new AppError(409, 'ITEM_UNAVAILABLE', `This item is not available at ${branch.name}.`, { variantId: line.variantId });
+      }
       const { product } = variant;
-      const row = rowFor(variant.id);
       const name = `${product.name} (${variant.label})`;
 
       if (!product.isActive || !variant.isActive || !product.category.isActive || !row?.isAvailable) {
@@ -194,8 +257,8 @@ export class OrdersService {
     const leadMinutes = Math.max(0, ...items.map((i) => i.leadTimeMinutes));
     let scheduledFor: Date | null = null;
 
-    if (data.scheduledFor) {
-      scheduledFor = new Date(data.scheduledFor);
+    if (input.scheduledFor) {
+      scheduledFor = new Date(input.scheduledFor);
       const earliest = new Date(now.getTime() + Math.max(leadMinutes, MIN_SCHEDULE_MINUTES) * 60_000);
       const latest = new Date(now.getTime() + MAX_SCHEDULE_DAYS * 24 * 60 * 60_000);
       if (scheduledFor < earliest) {
@@ -225,12 +288,9 @@ export class OrdersService {
     let deliveryZoneId: number | null = null;
     let addressSnapshot: Prisma.InputJsonValue | undefined;
 
-    if (data.fulfilment === Fulfilment.DELIVERY) {
-      const address = await tx.address.findFirst({
-        where: { id: data.addressId, userId: user.sub },
-      });
-      if (!address) throw new NotFoundException('Address not found.');
-
+    if (input.fulfilment === Fulfilment.DELIVERY) {
+      const address = input.address;
+      if (!address) throw new AppError(422, 'ADDRESS_REQUIRED', 'A delivery address is required.');
       const zone = await tx.deliveryZone.findFirst({
         where: {
           branchId: branch.id,
@@ -249,14 +309,7 @@ export class OrdersService {
 
       deliveryFeePaisa = zone.feePaisa;
       deliveryZoneId = zone.id;
-      addressSnapshot = {
-        label: address.label,
-        line1: address.line1,
-        area: address.area,
-        city: address.city,
-        lat: address.lat,
-        lng: address.lng,
-      };
+      addressSnapshot = { ...address, area: zone.name };
     }
 
     const totalPaisa = subtotalPaisa + deliveryFeePaisa;
@@ -285,31 +338,30 @@ export class OrdersService {
 
     const order = await tx.order.create({
       data: {
-        userId: user.sub,
+        userId: input.customer.userId,
         branchId: branch.id,
-        fulfilment: data.fulfilment,
+        source: input.source,
+        fulfilment: input.fulfilment,
         status: OrderStatus.PLACED,
         subtotalPaisa,
         deliveryFeePaisa,
         totalPaisa,
-        customerName: customer.name,
-        customerPhone: customer.phone,
+        customerName: input.customer.name,
+        customerPhone: input.customer.phone,
         addressSnapshot,
         deliveryZoneId,
         scheduledFor,
-        notes: data.notes || null,
-        idempotencyKey,
+        notes: input.notes || null,
+        idempotencyKey: input.idempotencyKey,
         items: {
           create: items.map(({ leadTimeMinutes: _l, displayName: _d, ...item }) => item),
         },
         statusHistory: {
-          create: { toStatus: OrderStatus.PLACED, changedById: user.sub },
+          create: { toStatus: OrderStatus.PLACED, changedById: input.actor.sub },
         },
       },
       include: ORDER_DETAIL,
     });
-
-    await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
 
     // Stock history (SRS §11): one SALE movement per stock-counted line
     for (const item of items) {
@@ -320,26 +372,72 @@ export class OrdersService {
         delta: -item.qty,
         reason: StockReason.SALE,
         refOrderId: order.id,
-        byUserId: user.sub,
+        byUserId: input.actor.sub,
       });
     }
 
     // CU-13 / SY-01: confirmation email, sent by the outbox worker
-    await this.notifications.enqueue(tx, { ...emailTemplates.orderPlaced(order), to: customer.email });
+    if (input.customer.email) {
+      await this.notifications.enqueue(tx, { ...emailTemplates.orderPlaced(order), to: input.customer.email });
+    }
 
     await this.audit.log(
       {
-        actor: user,
+        actor: input.actor,
         action: 'CREATE',
         entity: 'Order',
         entityId: order.id,
-        after: { orderNo: order.orderNo, branchId: branch.id, totalPaisa, items: order.items.length },
-        ip,
+        after: { orderNo: order.orderNo, branchId: branch.id, source: input.source, totalPaisa, items: order.items.length },
+        ip: input.ip,
       },
       tx,
     );
 
     return order;
+  }
+
+  // ───────────────────────── Staff-entered orders (ST-05) ─────────────────────────
+
+  /** A phone, WhatsApp or walk-in order typed in by branch staff. */
+  async createStaffOrder(user: AuthUser, data: StaffOrderDto, idempotencyKey: string, branchQuery?: number, ip?: string) {
+    const branchId = scopeBranch(user, branchQuery);
+    if (!branchId) throw new AppError(422, 'BRANCH_REQUIRED', 'Choose a branch for this order.');
+
+    const existing = await this.prisma.order.findUnique({ where: { idempotencyKey }, include: ORDER_DETAIL });
+    if (existing) return this.replay(existing, user);
+
+    try {
+      const order = await this.prisma.$transaction(
+        (tx) =>
+          this.createOrder(tx, {
+            branchId,
+            lines: data.items,
+            fulfilment: data.fulfilment,
+            scheduledFor: data.scheduledFor,
+            notes: data.notes,
+            address: data.address ? { label: 'Given by phone', line1: data.address.line1, area: data.address.area, city: 'Lahore', lat: null, lng: null } : null,
+            customer: {
+              userId: null,
+              name: data.customerName,
+              phone: data.customerPhone || null,
+              email: data.customerEmail || null,
+            },
+            source: data.source,
+            actor: user,
+            idempotencyKey,
+            ip,
+          }),
+        TX_OPTIONS,
+      );
+      this.inventory.stockChanged();
+      return { replayed: false, order };
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        const winner = await this.prisma.order.findUnique({ where: { idempotencyKey }, include: ORDER_DETAIL });
+        if (winner) return this.replay(winner, user);
+      }
+      throw error;
+    }
   }
 
   // ───────────────────────── Reading orders ─────────────────────────

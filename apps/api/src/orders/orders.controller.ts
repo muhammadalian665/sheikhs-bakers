@@ -20,6 +20,7 @@ import {
   CheckoutDto,
   IDEMPOTENCY_KEY,
   ReportQueryDto,
+  StaffOrderDto,
   StaffOrdersQueryDto,
   UpdateStatusDto,
 } from './dto/order.dto.js';
@@ -99,6 +100,29 @@ export class StaffOrdersController {
   @Get()
   findAll(@CurrentUser() user: AuthUser, @Query() query: StaffOrdersQueryDto) {
     return this.orders.findForBranch(user, query);
+  }
+
+  /**
+   * ST-05: an order taken by phone, WhatsApp or at the counter. Same rules
+   * as online checkout; needs an Idempotency-Key so a double tap can't
+   * create two orders.
+   */
+  @Post()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  async create(
+    @CurrentUser() user: AuthUser,
+    @Body() data: StaffOrderDto,
+    @Query() query: StaffOrdersQueryDto,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @ClientIp() ip: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (!idempotencyKey || !IDEMPOTENCY_KEY.test(idempotencyKey)) {
+      throw new AppError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'An Idempotency-Key header (8–100 letters, digits or dashes) is required.');
+    }
+    const result = await this.orders.createStaffOrder(user, data, idempotencyKey, query.branchId, ip);
+    res.status(result.replayed ? 200 : 201);
+    return result.order;
   }
 
   @Patch(':id/status')

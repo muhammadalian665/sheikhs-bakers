@@ -128,6 +128,7 @@ async function AccountNav() {
       ]
     : [
         { href: "/staff", label: "Order board" },
+        { href: "/staff/orders/new", label: "New order" },
         { href: "/staff/menu", label: "Availability" },
         { href: "/staff/stock", label: "Stock" },
         // SRS §3: managers also get their branch report

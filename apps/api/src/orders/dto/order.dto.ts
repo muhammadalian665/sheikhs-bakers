@@ -1,5 +1,9 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsEmail,
   IsDateString,
   IsEnum,
   IsIn,
@@ -9,10 +13,13 @@ import {
   Matches,
   MaxLength,
   Min,
+  Max,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
-import { Fulfilment, OrderStatus } from '../../generated/prisma/enums.js';
+import { Fulfilment, OrderSource, OrderStatus } from '../../generated/prisma/enums.js';
+import { PK_PHONE } from '../../auth/dto/signup.dto.js';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -100,3 +107,81 @@ export class ReportQueryDto {
 
 /** BR-11: 8–100 characters, letters, digits, dashes, underscores. */
 export const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,100}$/;
+
+
+// ───────── ST-05: orders taken by phone, WhatsApp or at the counter ─────────
+
+export class StaffOrderItemDto {
+  @IsInt()
+  @Min(1)
+  variantId: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  quantity: number;
+}
+
+export class StaffAddressDto {
+  @Transform(trim)
+  @IsString()
+  @MinLength(5)
+  @MaxLength(200)
+  line1: string;
+
+  /** Must match one of the branch's delivery areas (BR-09). */
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  area: string;
+}
+
+export class StaffOrderDto {
+  @IsIn([OrderSource.PHONE, OrderSource.WHATSAPP, OrderSource.WALK_IN])
+  source: OrderSource;
+
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  customerName: string;
+
+  /** Needed so the kitchen or rider can call back; optional at the counter. */
+  @ValidateIf((o: StaffOrderDto) => o.source !== OrderSource.WALK_IN || (o.customerPhone ?? '') !== '')
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.replace(/[\s-]/g, '') : value))
+  @Matches(PK_PHONE, { message: 'Enter a Pakistani mobile number, e.g. 03001234567' })
+  customerPhone?: string;
+
+  /** Optional: sends the order confirmation by email. */
+  @IsOptional()
+  @Transform(trim)
+  @IsEmail()
+  @MaxLength(120)
+  customerEmail?: string;
+
+  @IsEnum(Fulfilment)
+  fulfilment: Fulfilment;
+
+  @ValidateIf((o: StaffOrderDto) => o.fulfilment === Fulfilment.DELIVERY)
+  @ValidateNested()
+  @Type(() => StaffAddressDto)
+  address?: StaffAddressDto;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => StaffOrderItemDto)
+  items: StaffOrderItemDto[];
+
+  @IsOptional()
+  @IsDateString()
+  scheduledFor?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(300)
+  notes?: string;
+}

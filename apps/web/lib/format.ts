@@ -1,4 +1,4 @@
-import type { IngredientUnit, OrderStatus, Role, StockReason } from "./types";
+import type { IngredientUnit, OrderSource, OrderStatus, Role, StockReason } from "./types";
 
 /** BR-10: amounts are integer paisa. */
 export function formatPaisa(paisa: number): string {
@@ -156,4 +156,12 @@ export const STOCK_REASON_LABEL: Record<StockReason, string> = {
   USAGE: "Used",
   WASTE: "Wasted",
   ADJUST: "Counted",
+};
+
+/** ST-05: how the order came in. */
+export const SOURCE_LABEL: Record<OrderSource, string> = {
+  WEB: "Online",
+  PHONE: "Phone",
+  WHATSAPP: "WhatsApp",
+  WALK_IN: "Walk-in",
 };
