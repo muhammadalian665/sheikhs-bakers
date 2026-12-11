@@ -51,7 +51,12 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <p className="footer-base">© 2026 Sheikh&apos;s Bakers, Lahore.</p>
+        <div className="footer-base">
+          <p>© 2026 Sheikh&apos;s Bakers, Lahore.</p>
+          <p>
+            Designed &amp; built by <span className="footer-credit">Muhammad Alian</span>
+          </p>
+        </div>
       </div>
     </footer>
   );

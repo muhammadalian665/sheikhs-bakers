@@ -841,11 +841,24 @@ input[type="checkbox"] {
 }
 
 .footer-base {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
   margin-top: 36px;
   padding-top: 18px;
   border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.footer .footer-base p {
+  margin: 0;
   color: #cbb6aa;
   font-size: 13px;
+}
+
+.footer-credit {
+  color: #fff;
+  font-weight: 600;
 }
 
 /* ───────── Home ───────── */
