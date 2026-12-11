@@ -11,6 +11,29 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Job queue and cache backing store. Phase 1 runs without it; the BullMQ
+  # workers (Step 19) and caching (Step 23) use it. Local only: no password,
+  # bound to 127.0.0.1.
+  redis:
+    image: redis:7-alpine
+    container_name: sheikhs-bakers-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   # Catches every email the API sends locally (SRS §20). Nothing reaches real
   # inboxes. Inbox: http://localhost:8025, SMTP: localhost:1025.
@@ -24,3 +47,4 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:

@@ -4,8 +4,10 @@
   "private": true,
   "packageManager": "pnpm@12.25.1",
   "scripts": {
-    "dev": "pnpm --parallel --filter './apps/*' dev",
+    "services": "docker compose --env-file .env -f infra/docker-compose.yml up -d --wait",
+    "dev": "pnpm services && pnpm --parallel --filter \"./apps/*\" dev",
     "build": "pnpm --recursive --if-present build",
-    "lint": "pnpm --recursive --if-present lint"
+    "lint": "pnpm --recursive --if-present lint",
+    "db:reset": "pnpm --filter api db:reset"
   }
 }

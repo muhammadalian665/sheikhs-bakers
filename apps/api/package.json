@@ -10,6 +10,7 @@
     "build": "nest build",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "dev": "nest start --watch",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
@@ -21,7 +22,8 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "node dist/seed.js"
+    "db:seed": "node dist/seed.js",
+    "db:reset": "prisma migrate reset --force && nest build && node dist/seed.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
