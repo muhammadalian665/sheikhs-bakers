@@ -2560,3 +2560,239 @@ input[type="checkbox"] {
   letter-spacing: 0.02em;
   vertical-align: middle;
 }
+
+/* ───────── Home hero: a cake built layer by layer in CSS 3D ───────── */
+
+.hero-3d {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 70% at 78% 55%, rgba(243, 207, 98, 0.16), transparent 70%),
+    var(--cocoa);
+  color: #fff;
+}
+
+.hero-3d-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: clamp(16px, 4vw, 56px);
+  min-height: clamp(520px, 70vh, 680px);
+  padding-block: clamp(32px, 5vw, 64px);
+}
+
+.hero-3d h1 {
+  font-size: clamp(42px, 6vw, 72px);
+  color: #fff;
+}
+
+.hero-3d p {
+  margin: 16px 0 28px;
+  color: #eadbd2;
+  font-size: 17px;
+  max-width: 44ch;
+}
+
+.hero-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #d9c4b8;
+  font-size: 13px;
+}
+
+.hero-layers li + li::before {
+  content: "→";
+  margin-right: 8px;
+  color: var(--butter);
+}
+
+.cake-stage {
+  position: relative;
+  height: 470px;
+  perspective: 1150px;
+  perspective-origin: 50% 20%;
+  overflow: hidden;
+}
+
+.cake-glow {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(243, 207, 98, 0.22), transparent 65%);
+  transform: translate(-50%, -50%);
+}
+
+.cake-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  width: 380px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.45), transparent 70%);
+  transform: translateX(-50%);
+}
+
+.cake-scene {
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  transform-style: preserve-3d;
+  transform: rotateX(-24deg);
+}
+
+.cake-turntable {
+  transform-style: preserve-3d;
+  animation: cake-sway 9s ease-in-out infinite alternate;
+}
+
+@keyframes cake-sway {
+  from {
+    transform: rotateY(-22deg);
+  }
+  to {
+    transform: rotateY(22deg);
+  }
+}
+
+.cake-piece {
+  position: absolute;
+  transform-style: preserve-3d;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.cake-cyl {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+.cake-stand {
+  transform: translate3d(0, 0, 0);
+}
+
+.cake-face {
+  position: absolute;
+  left: calc(var(--w) / -2);
+  top: calc(var(--h) / -2);
+  width: var(--w);
+  height: var(--h);
+  backface-visibility: hidden;
+  transform: rotateY(calc(var(--i) * 15deg)) translateZ(var(--r));
+}
+
+/* A glaze drip hanging below each panel, at a different length */
+.cake-face.drip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: var(--drip-x);
+  width: 9px;
+  height: var(--drip);
+  margin-left: -4px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(rgba(25, 10, 5, var(--shade)), rgba(25, 10, 5, var(--shade))), var(--drip-color);
+}
+
+.cake-top {
+  position: absolute;
+  left: calc(var(--r) * -1);
+  top: calc(var(--r) * -1);
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border-radius: 50%;
+  transform: translateY(calc(var(--h) / -2)) rotateX(90deg);
+}
+
+/* Raspberries and cream dollops round the edge, facing the viewer */
+.cake-berry {
+  position: absolute;
+  left: -13px;
+  top: -24px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55) 0 12%, transparent 14%),
+    radial-gradient(circle at 50% 50%, #d23a52, #8f1a2c 75%);
+  transform: rotateY(var(--a)) translateZ(98px) rotateY(calc(var(--a) * -1)) rotateX(24deg);
+}
+
+.cake-berry.dollop {
+  left: -15px;
+  top: -24px;
+  width: 30px;
+  height: 24px;
+  border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 40% 30%, #ffffff, #f4e3b4 75%);
+}
+
+.cake-cherry {
+  position: absolute;
+  left: -17px;
+  top: -36px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.7) 0 10%, transparent 12%),
+    radial-gradient(circle, #c42d44, #6e1020 80%);
+  transform: rotateX(24deg);
+}
+
+.cake-stem {
+  position: absolute;
+  left: 18px;
+  bottom: 28px;
+  width: 4px;
+  height: 30px;
+  border-radius: 2px;
+  background: #4f6b2a;
+  transform: rotate(18deg);
+  transform-origin: bottom center;
+}
+
+@media (max-width: 900px) {
+  .hero-3d-inner {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .cake-stage {
+    height: 380px;
+    margin-top: -12px;
+  }
+  .cake-scene {
+    transform: rotateX(-24deg) scale3d(0.78, 0.78, 0.78);
+  }
+}
+
+@media (max-width: 480px) {
+  .cake-stage {
+    height: 320px;
+  }
+  .cake-scene {
+    transform: rotateX(-24deg) scale3d(0.62, 0.62, 0.62);
+  }
+  .cake-shadow {
+    width: 260px;
+    bottom: 42px;
+  }
+}
+
+/* Reduced motion: the finished cake, still (the global rule would jump to the end) */
+@media (prefers-reduced-motion: reduce) {
+  .cake-piece,
+  .cake-turntable {
+    animation: none !important;
+  }
+  .cake-turntable {
+    transform: rotateY(-14deg);
+  }
+}

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CakeHero } from "@/components/CakeHero";
 import { ProductCard } from "@/components/ProductCard";
 import { ErrorBlock, LoadingBlock } from "@/components/PageShell";
 import { attempt } from "@/lib/api";
@@ -11,18 +12,9 @@ import { getBranchPreference, getSession } from "@/lib/session";
 export default function Home() {
   return (
     <>
-      <section className="hero">
-        <div className="hero-photo">
-          <Image
-            src={PHOTOS.shop}
-            alt="A glass display case full of fresh bread, buns and pastries"
-            fill
-            preload
-            sizes="100vw"
-          />
-        </div>
-        <div className="container hero-inner">
-          <div className="hero-panel">
+      <section className="hero-3d">
+        <div className="container hero-3d-inner">
+          <div>
             <span className="kicker on-dark">Johar Town · DHA · Model Town</span>
             <h1>Fresh from our Lahore ovens</h1>
             <p>
@@ -37,7 +29,14 @@ export default function Home() {
                 Find a branch
               </Link>
             </div>
+            <ul className="hero-layers" aria-label="How our cakes are built">
+              <li>Chocolate sponge</li>
+              <li>Fresh cream</li>
+              <li>Berry glaze</li>
+              <li>Raspberries on top</li>
+            </ul>
           </div>
+          <CakeHero />
         </div>
       </section>
 
