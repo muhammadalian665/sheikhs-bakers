@@ -70,3 +70,11 @@ DATABASE_URL=postgresql://<user>:<password>@localhost:5432/sheikhs_bakers_test p
 
 They include the client's "last cake" requirement: 50 customers order the
 last cake at the same moment and exactly one succeeds.
+
+## Author and copyright
+
+Designed and built by **Muhammad Alian**.
+
+© 2026 Muhammad Alian. All rights reserved. This code is shared publicly for
+portfolio viewing only; it may not be copied, reused or redistributed without
+written permission.
