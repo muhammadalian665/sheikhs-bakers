@@ -205,6 +205,27 @@ export class ProductsService {
     return product;
   }
 
+  /** AD-01 edit screen: the product with each size's price and availability per branch. */
+  async findOneAdminDetail(id: number) {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: {
+        category: { select: { id: true, name: true, isActive: true } },
+        variants: {
+          orderBy: [{ sortOrder: 'asc' }, { pricePaisa: 'asc' }],
+          include: {
+            branchProducts: {
+              select: { branchId: true, priceOverridePaisa: true, isAvailable: true, stockQty: true },
+              orderBy: { branchId: 'asc' },
+            },
+          },
+        },
+      },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+    return product;
+  }
+
   /** Lists every new size at every branch, switched on with zero stock. */
   private async listAtAllBranches(tx: Prisma.TransactionClient, variantIds: number[]) {
     const branches = await tx.branch.findMany({ select: { id: true } });

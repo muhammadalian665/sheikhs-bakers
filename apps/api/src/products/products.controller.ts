@@ -106,7 +106,7 @@ export class AdminProductsController {
 
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.productsService.findOneAdmin(id);
+    return this.productsService.findOneAdminDetail(id);
   }
 }
 

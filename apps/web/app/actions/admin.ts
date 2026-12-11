@@ -235,3 +235,108 @@ export async function sendStaffResetAction(_prev: FormState, formData: FormData)
     return { error: errorMessage(error) };
   }
 }
+
+// ───────── AD-01: edit an existing product ─────────
+
+/** Name, description, photo, category and made-to-order settings. */
+export async function updateProductAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireSession("/admin/menu", ADMIN_ROLES);
+  const id = Number(formData.get("productId"));
+  const isMadeToOrder = formData.get("isMadeToOrder") === "on";
+  const hours = Number(text(formData, "leadTimeHours") || "24");
+  if (isMadeToOrder && (!Number.isFinite(hours) || hours < 1 || hours > 168)) {
+    return { error: "Notice must be between 1 and 168 hours." };
+  }
+  const imageUrl = text(formData, "imageUrl");
+  const body: Record<string, unknown> = {
+    name: text(formData, "name"),
+    description: text(formData, "description"),
+    categoryId: Number(text(formData, "categoryId")),
+    isMadeToOrder,
+    leadTimeMinutes: isMadeToOrder ? Math.round(hours * 60) : 60,
+  };
+  // An empty photo field keeps the current photo (the API has no "remove" value)
+  if (imageUrl) body.imageUrl = imageUrl;
+
+  try {
+    await authedApi(session, `/products/${id}`, { method: "PATCH", body }, `/admin/menu/${id}`);
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+  refresh();
+  return { success: "Details saved." };
+}
+
+/** Adds a size; it is listed at every branch with zero stock. */
+export async function addSizeAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireSession("/admin/menu", ADMIN_ROLES);
+  const productId = Number(formData.get("productId"));
+  const label = text(formData, "label");
+  const price = toPaisa(text(formData, "price"));
+  if (!label) return { error: "Give the size a name, e.g. 2 lb.", values: { label, price: text(formData, "price") } };
+  if (price === null || Number.isNaN(price)) return { error: "Enter a price in rupees.", values: { label, price: text(formData, "price") } };
+
+  try {
+    await authedApi(
+      session,
+      `/products/${productId}/variants`,
+      { method: "POST", body: { label, pricePaisa: price, sortOrder: Number(text(formData, "sortOrder") || "0") } },
+      `/admin/menu/${productId}`,
+    );
+  } catch (error) {
+    return { error: errorMessage(error), values: { label, price: text(formData, "price") } };
+  }
+  refresh();
+  return { success: `Size "${label}" added at every branch. Staff set its stock on their availability page.` };
+}
+
+/** Renames a size and/or changes its base price, or hides/shows it. */
+export async function updateSizeAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireSession("/admin/menu", ADMIN_ROLES);
+  const productId = Number(formData.get("productId"));
+  const variantId = Number(formData.get("variantId"));
+  const body: Record<string, unknown> = {};
+  if (formData.has("isActive")) body.isActive = formData.get("isActive") === "true";
+  if (formData.has("label")) {
+    const label = text(formData, "label");
+    if (!label) return { error: "A size needs a name." };
+    body.label = label;
+  }
+  if (formData.has("price")) {
+    const price = toPaisa(text(formData, "price"));
+    if (price === null || Number.isNaN(price)) return { error: "Enter a price in rupees." };
+    body.pricePaisa = price;
+  }
+
+  try {
+    await authedApi(session, `/products/${productId}/variants/${variantId}`, { method: "PATCH", body }, `/admin/menu/${productId}`);
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+  refresh();
+  return { success: "Saved" };
+}
+
+/** BR-07: a different price at one branch; empty goes back to the base price. */
+export async function setBranchPriceAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireSession("/admin/menu", ADMIN_ROLES);
+  const productId = Number(formData.get("productId"));
+  const variantId = Number(formData.get("variantId"));
+  const branchId = Number(formData.get("branchId"));
+  const raw = text(formData, "price");
+  const price = raw ? toPaisa(raw) : null;
+  if (Number.isNaN(price)) return { error: "Enter a price in rupees, or leave it empty." };
+
+  try {
+    await authedApi(
+      session,
+      `/staff/products/${variantId}?branchId=${branchId}`,
+      { method: "PATCH", body: { priceOverridePaisa: price } },
+      `/admin/menu/${productId}`,
+    );
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+  refresh();
+  return { success: price === null ? "Uses base price" : "Saved" };
+}

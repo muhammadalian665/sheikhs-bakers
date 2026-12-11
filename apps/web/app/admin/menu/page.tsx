@@ -93,11 +93,16 @@ async function Menu() {
                       {p.category.name}
                       {p.isMadeToOrder ? ` · made to order (${Math.round(p.leadTimeMinutes / 60)} h notice)` : ""}
                     </span>
-                    {p.isActive && (
-                      <Link href={`/products/${p.slug}`} className="text-link small">
-                        View
+                    <span className="row compact">
+                      <Link href={`/admin/menu/${p.id}`} className="text-link small">
+                        Edit details, sizes and branch prices
                       </Link>
-                    )}
+                      {p.isActive && (
+                        <Link href={`/products/${p.slug}`} className="text-link small">
+                          View
+                        </Link>
+                      )}
+                    </span>
                   </td>
                   <td>
                     {p.variants.map((v) => (

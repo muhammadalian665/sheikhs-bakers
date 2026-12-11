@@ -281,3 +281,15 @@ export interface Recipe {
   product: { name: string };
   recipe: { ingredientId: number; qtyPerUnit: number; ingredient: { id: number; name: string; unit: IngredientUnit } }[];
 }
+
+/** AD-01 edit screen: sizes with their price and availability at each branch. */
+export interface AdminProductDetail extends Omit<AdminProduct, "variants"> {
+  variants: {
+    id: number;
+    label: string;
+    pricePaisa: number;
+    isActive: boolean;
+    sortOrder: number;
+    branchProducts: { branchId: number; priceOverridePaisa: number | null; isAvailable: boolean; stockQty: number }[];
+  }[];
+}
